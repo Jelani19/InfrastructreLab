@@ -1,0 +1,2212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SelectQuote IT Infrastructure Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0e1a;
+  --surface: #111827;
+  --surface2: #1a2235;
+  --surface3: #1e2d42;
+  --border: #1e3a5f;
+  --border2: #2a4a6e;
+  --text: #e2eaf8;
+  --muted: #7a9bb8;
+  --accent: #00d4ff;
+  --accent2: #0090cc;
+  --green: #00e5a0;
+  --red: #ff4d6d;
+  --yellow: #ffd166;
+  --purple: #b39ddb;
+  --orange: #ff9f43;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-ui: 'Sora', sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font-ui);overflow:hidden;height:100vh;display:flex;flex-direction:column}
+
+/* ── GRID NOISE BACKGROUND ── */
+body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(ellipse 80% 60% at 20% 10%, rgba(0,180,255,.06) 0%, transparent 60%),radial-gradient(ellipse 60% 50% at 80% 80%, rgba(0,229,160,.04) 0%, transparent 60%);pointer-events:none;z-index:0}
+
+/* ── TOP BAR ── */
+#topbar{display:flex;align-items:center;gap:0;background:var(--surface);border-bottom:1px solid var(--border);padding:0 16px;height:52px;position:relative;z-index:100;flex-shrink:0}
+.logo{font-size:13px;font-weight:700;color:var(--accent);letter-spacing:.08em;margin-right:24px;white-space:nowrap}
+.logo span{color:var(--muted);font-weight:400}
+.tab-bar{display:flex;gap:2px;flex:1;overflow-x:auto;scrollbar-width:none}
+.tab-bar::-webkit-scrollbar{display:none}
+.tab{padding:6px 16px;font-size:12px;font-family:var(--font-ui);border:none;background:transparent;color:var(--muted);cursor:pointer;border-radius:6px;white-space:nowrap;display:flex;align-items:center;gap:7px;transition:all .18s}
+.tab:hover{background:var(--surface2);color:var(--text)}
+.tab.active{background:var(--surface2);color:var(--accent);border-bottom:2px solid var(--accent)}
+.tab-dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.tab.active .tab-dot{background:var(--accent)}
+.tab-dot.green{background:var(--green)}
+.tab-dot.yellow{background:var(--yellow)}
+.tab-dot.red{background:var(--red)}
+.tab-dot.purple{background:var(--purple)}
+.tab-dot.orange{background:var(--orange)}
+
+.sys-info{display:flex;gap:16px;align-items:center;margin-left:auto;font-size:11px;font-family:var(--font-mono);color:var(--muted)}
+.sys-badge{padding:3px 10px;border-radius:4px;background:rgba(0,212,255,.1);color:var(--accent);border:1px solid rgba(0,212,255,.25)}
+
+/* ── MAIN LAYOUT ── */
+#main{display:flex;flex:1;overflow:hidden;position:relative;z-index:1}
+
+/* ── LEFT SIDEBAR ── */
+#sidebar{width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto}
+.sidebar-section{padding:10px 12px 4px;font-size:10px;font-family:var(--font-mono);color:var(--muted);letter-spacing:.12em;text-transform:uppercase;border-top:1px solid var(--border)}
+.sidebar-section:first-child{border-top:none}
+.nav-item{display:flex;align-items:center;gap:10px;padding:7px 14px;font-size:12px;cursor:pointer;transition:all .15s;color:var(--muted);border-left:3px solid transparent}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:var(--surface2);color:var(--accent);border-left-color:var(--accent)}
+.nav-icon{font-size:14px;width:18px;text-align:center}
+.nav-badge{margin-left:auto;font-size:10px;padding:1px 6px;border-radius:10px;background:var(--surface3);color:var(--muted)}
+.nav-item.active .nav-badge{background:rgba(0,212,255,.15);color:var(--accent)}
+
+/* ── CONTENT AREA ── */
+#content{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.lab-view{display:none;flex:1;overflow:hidden;flex-direction:column}
+.lab-view.active{display:flex}
+
+/* ── LAB HEADER ── */
+.lab-header{padding:16px 24px 12px;border-bottom:1px solid var(--border);background:var(--surface);display:flex;align-items:center;gap:16px;flex-shrink:0}
+.lab-title{font-size:16px;font-weight:700;color:var(--text)}
+.lab-subtitle{font-size:12px;color:var(--muted);margin-top:2px}
+.lab-status{margin-left:auto;display:flex;gap:10px;align-items:center}
+.status-pill{font-size:11px;padding:4px 12px;border-radius:20px;font-family:var(--font-mono)}
+.status-pill.online{background:rgba(0,229,160,.12);color:var(--green);border:1px solid rgba(0,229,160,.3)}
+.status-pill.warning{background:rgba(255,209,102,.12);color:var(--yellow);border:1px solid rgba(255,209,102,.3)}
+.status-pill.offline{background:rgba(255,77,109,.12);color:var(--red);border:1px solid rgba(255,77,109,.3)}
+.lab-progress{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}
+.progress-ring{width:28px;height:28px}
+
+/* ── SPLIT PANE ── */
+.split-pane{display:flex;flex:1;overflow:hidden}
+.pane-left{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:16px}
+.pane-right{width:380px;background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+
+/* ── TERMINAL ── */
+.terminal{background:#060d16;border:1px solid var(--border);border-radius:8px;overflow:hidden;flex-shrink:0}
+.term-bar{background:var(--surface2);padding:8px 14px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border)}
+.term-dot{width:12px;height:12px;border-radius:50%}
+.term-dot.r{background:#ff5f56}
+.term-dot.y{background:#ffbd2e}
+.term-dot.g{background:#27c93f}
+.term-title{font-size:12px;font-family:var(--font-mono);color:var(--muted);margin-left:4px}
+.term-body{padding:14px;font-family:var(--font-mono);font-size:12px;line-height:1.7;min-height:120px;max-height:300px;overflow-y:auto;color:#c8d8e8}
+.term-body::-webkit-scrollbar{width:4px}
+.term-body::-webkit-scrollbar-track{background:transparent}
+.term-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.term-line.cmd{color:var(--accent)}
+.term-line.cmd::before{content:'$ ';color:var(--green)}
+.term-line.out{color:#8fa8c0;padding-left:16px}
+.term-line.success{color:var(--green);padding-left:16px}
+.term-line.error{color:var(--red);padding-left:16px}
+.term-line.warn{color:var(--yellow);padding-left:16px}
+.term-line.info{color:#66b3ff;padding-left:16px}
+.term-line.prompt{color:var(--muted)}
+.term-input-row{display:flex;align-items:center;padding:8px 14px;border-top:1px solid var(--border);gap:8px}
+.term-input-row span{color:var(--green);font-family:var(--font-mono);font-size:12px;white-space:nowrap}
+.term-input{flex:1;background:transparent;border:none;outline:none;color:var(--accent);font-family:var(--font-mono);font-size:12px;caret-color:var(--accent)}
+.term-input::placeholder{color:var(--muted);opacity:.6}
+
+/* ── CARDS ── */
+.card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:16px;transition:border-color .2s}
+.card:hover{border-color:var(--border2)}
+.card-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px}
+.card-body{font-size:12px;color:var(--muted);line-height:1.6}
+.card-row{display:flex;gap:10px}
+.card-row .card{flex:1}
+
+/* ── STEPS ── */
+.step-list{display:flex;flex-direction:column;gap:12px}
+.step{display:flex;gap:14px;align-items:flex-start}
+.step-num{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;font-family:var(--font-mono)}
+.step-num.todo{background:var(--surface3);color:var(--muted);border:1px solid var(--border)}
+.step-num.active{background:rgba(0,212,255,.15);color:var(--accent);border:1px solid rgba(0,212,255,.5);box-shadow:0 0 10px rgba(0,212,255,.2)}
+.step-num.done{background:rgba(0,229,160,.15);color:var(--green);border:1px solid rgba(0,229,160,.4)}
+.step-content{flex:1}
+.step-title{font-size:13px;font-weight:600;color:var(--text)}
+.step-desc{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.6}
+.step-cmd{margin-top:8px;background:#060d16;border:1px solid var(--border);border-radius:6px;padding:8px 12px;font-family:var(--font-mono);font-size:11px;color:var(--accent);cursor:pointer;display:flex;align-items:center;justify-content:space-between;transition:border-color .15s}
+.step-cmd:hover{border-color:var(--accent)}
+.step-cmd .run-btn{font-size:10px;padding:2px 8px;border-radius:4px;background:rgba(0,212,255,.15);color:var(--accent);border:1px solid rgba(0,212,255,.3)}
+
+/* ── DIAGRAM ── */
+.diagram-wrap{background:#060d16;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.diagram-wrap svg{display:block;width:100%;height:auto}
+
+/* ── METRIC CARDS ── */
+.metrics-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.metric{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px}
+.metric-val{font-size:22px;font-weight:700;font-family:var(--font-mono)}
+.metric-label{font-size:11px;color:var(--muted);margin-top:2px}
+.metric.accent .metric-val{color:var(--accent)}
+.metric.green .metric-val{color:var(--green)}
+.metric.yellow .metric-val{color:var(--yellow)}
+.metric.red .metric-val{color:var(--red)}
+
+/* ── RIGHT PANEL ── */
+.rpanel-header{padding:12px 16px;border-bottom:1px solid var(--border);font-size:12px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:8px}
+.rpanel-body{flex:1;overflow-y:auto;padding:12px}
+.rpanel-body::-webkit-scrollbar{width:4px}
+.rpanel-body::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.hint-item{padding:10px;background:var(--surface3);border-radius:8px;margin-bottom:8px;font-size:12px;color:var(--muted);line-height:1.6;border-left:3px solid var(--border2)}
+.hint-item.tip{border-left-color:var(--accent)}
+.hint-item.warn{border-left-color:var(--yellow)}
+.hint-item.danger{border-left-color:var(--red)}
+.hint-item .hint-title{font-weight:600;color:var(--text);margin-bottom:4px;font-size:12px}
+.quiz-wrap{margin-top:12px}
+.quiz-q{font-size:12px;color:var(--text);line-height:1.6;margin-bottom:10px;padding:10px;background:var(--surface3);border-radius:8px}
+.quiz-opts{display:flex;flex-direction:column;gap:6px}
+.quiz-opt{padding:8px 12px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;text-align:left;cursor:pointer;font-family:var(--font-ui);transition:all .15s}
+.quiz-opt:hover{border-color:var(--border2);color:var(--text)}
+.quiz-opt.correct{border-color:var(--green);background:rgba(0,229,160,.1);color:var(--green)}
+.quiz-opt.wrong{border-color:var(--red);background:rgba(255,77,109,.1);color:var(--red)}
+.quiz-feedback{font-size:12px;margin-top:8px;padding:8px 10px;border-radius:6px;line-height:1.5}
+.quiz-feedback.ok{background:rgba(0,229,160,.1);color:var(--green);border:1px solid rgba(0,229,160,.3)}
+.quiz-feedback.bad{background:rgba(255,77,109,.1);color:var(--red);border:1px solid rgba(255,77,109,.2)}
+
+/* ── BUTTONS ── */
+.btn{padding:8px 18px;border-radius:7px;font-size:13px;font-family:var(--font-ui);cursor:pointer;border:1px solid;transition:all .18s;font-weight:600}
+.btn-primary{background:rgba(0,212,255,.15);color:var(--accent);border-color:rgba(0,212,255,.4)}
+.btn-primary:hover{background:rgba(0,212,255,.25);border-color:var(--accent)}
+.btn-ghost{background:transparent;color:var(--muted);border-color:var(--border)}
+.btn-ghost:hover{background:var(--surface2);color:var(--text)}
+.btn-green{background:rgba(0,229,160,.12);color:var(--green);border-color:rgba(0,229,160,.35)}
+.btn-green:hover{background:rgba(0,229,160,.22)}
+.btn-red{background:rgba(255,77,109,.12);color:var(--red);border-color:rgba(255,77,109,.35)}
+
+/* ── TOPOLOGY SVG ── */
+.topo-node{cursor:pointer}
+.topo-node:hover rect,.topo-node:hover ellipse{filter:brightness(1.3)}
+
+/* ── PROGRESS BAR ── */
+.pbar-wrap{background:var(--surface3);border-radius:4px;height:6px;overflow:hidden}
+.pbar-fill{height:6px;border-radius:4px;background:linear-gradient(90deg,var(--accent),var(--green));transition:width .6s ease}
+
+/* ── TABS IN LAB ── */
+.lab-tabs{display:flex;gap:2px;padding:0 20px;background:var(--surface);border-bottom:1px solid var(--border)}
+.lab-tab{padding:10px 18px;font-size:12px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s}
+.lab-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.lab-tab:hover{color:var(--text)}
+.lab-tab-pane{display:none;flex:1;overflow-y:auto;padding:20px}
+.lab-tab-pane.active{display:block}
+
+/* ── VM TABLE ── */
+.vm-table{width:100%;border-collapse:collapse;font-size:12px}
+.vm-table th{text-align:left;padding:8px 12px;color:var(--muted);font-weight:500;border-bottom:1px solid var(--border);font-family:var(--font-mono);font-size:11px}
+.vm-table td{padding:9px 12px;border-bottom:1px solid var(--border);color:var(--text)}
+.vm-table tr:last-child td{border-bottom:none}
+.vm-table tr:hover td{background:var(--surface3)}
+.vm-state{font-size:11px;padding:2px 8px;border-radius:10px;font-family:var(--font-mono)}
+.vm-state.on{background:rgba(0,229,160,.12);color:var(--green)}
+.vm-state.off{background:rgba(255,77,109,.12);color:var(--red)}
+.vm-state.suspended{background:rgba(255,209,102,.12);color:var(--yellow)}
+.vm-action{padding:3px 10px;border-radius:5px;font-size:11px;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);transition:all .15s;margin:0 2px;font-family:var(--font-ui)}
+.vm-action:hover{border-color:var(--border2);color:var(--text)}
+.vm-action.pow{color:var(--green);border-color:rgba(0,229,160,.3)}
+.vm-action.snap{color:var(--accent);border-color:rgba(0,212,255,.3)}
+
+/* ── WIZARD ── */
+.wizard{background:var(--surface2);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.wizard-steps{display:flex;border-bottom:1px solid var(--border);background:var(--surface)}
+.wizard-step{flex:1;padding:12px 8px;text-align:center;font-size:11px;color:var(--muted);border-right:1px solid var(--border);position:relative}
+.wizard-step:last-child{border-right:none}
+.wizard-step.done{color:var(--green)}
+.wizard-step.active{color:var(--accent);background:rgba(0,212,255,.05)}
+.wizard-step.done::after,.wizard-step.active::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:2px}
+.wizard-step.done::after{background:var(--green)}
+.wizard-step.active::after{background:var(--accent)}
+.wizard-body{padding:20px}
+.form-row{margin-bottom:14px}
+.form-label{font-size:12px;color:var(--muted);margin-bottom:5px;display:block;font-family:var(--font-mono)}
+.form-input,.form-select{width:100%;padding:8px 12px;background:var(--surface3);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px;font-family:var(--font-ui);outline:none;transition:border-color .15s}
+.form-input:focus,.form-select:focus{border-color:var(--accent)}
+.form-select option{background:var(--surface3)}
+.wizard-nav{display:flex;justify-content:space-between;padding:12px 20px;border-top:1px solid var(--border)}
+.checkbox-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;color:var(--muted)}
+.checkbox-row input[type=checkbox]{accent-color:var(--accent)}
+
+/* ── SCROLLBARS ── */
+.pane-left::-webkit-scrollbar,.rpanel-body::-webkit-scrollbar,#sidebar::-webkit-scrollbar{width:4px}
+.pane-left::-webkit-scrollbar-track,.rpanel-body::-webkit-scrollbar-track,#sidebar::-webkit-scrollbar-track{background:transparent}
+.pane-left::-webkit-scrollbar-thumb,.rpanel-body::-webkit-scrollbar-thumb,#sidebar::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* ── NOTIFICATIONS ── */
+#notif-stack{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;gap:8px;z-index:9999}
+.notif{padding:10px 16px;border-radius:8px;font-size:12px;animation:slideIn .3s ease;max-width:320px;display:flex;align-items:center;gap:10px;font-family:var(--font-mono)}
+.notif.success{background:rgba(0,229,160,.15);border:1px solid rgba(0,229,160,.4);color:var(--green)}
+.notif.error{background:rgba(255,77,109,.15);border:1px solid rgba(255,77,109,.4);color:var(--red)}
+.notif.info{background:rgba(0,212,255,.15);border:1px solid rgba(0,212,255,.4);color:var(--accent)}
+.notif.warn{background:rgba(255,209,102,.15);border:1px solid rgba(255,209,102,.4);color:var(--yellow)}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+
+/* ── TAG ── */
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-family:var(--font-mono);margin:2px}
+.tag-blue{background:rgba(0,212,255,.12);color:var(--accent);border:1px solid rgba(0,212,255,.25)}
+.tag-green{background:rgba(0,229,160,.12);color:var(--green);border:1px solid rgba(0,229,160,.25)}
+.tag-yellow{background:rgba(255,209,102,.12);color:var(--yellow);border:1px solid rgba(255,209,102,.25)}
+
+/* ── RESPONSIVE ADJUSTMENTS ── */
+@media(max-width:900px){.pane-right{display:none}#sidebar{width:180px}}
+
+/* ── LOADING OVERLAY ── */
+.loading-overlay{position:absolute;inset:0;background:rgba(6,13,22,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:50;border-radius:inherit}
+.spinner{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;margin-bottom:12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-size:12px;font-family:var(--font-mono);color:var(--muted)}
+.hidden{display:none!important}
+
+/* ── AWS ARCH ── */
+.aws-card{background:rgba(255,153,50,.08);border:1px solid rgba(255,153,50,.25);border-radius:8px;padding:12px;margin-bottom:10px}
+.aws-card-title{font-size:12px;color:var(--orange);font-weight:700;margin-bottom:6px}
+
+/* ── STORAGE BARS ── */
+.storage-row{margin-bottom:10px}
+.storage-label{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px;font-family:var(--font-mono)}
+.storage-bar{height:8px;background:var(--surface3);border-radius:4px;overflow:hidden}
+.storage-fill{height:100%;border-radius:4px;transition:width 1s ease}
+.fill-green{background:linear-gradient(90deg,#00b884,#00e5a0)}
+.fill-yellow{background:linear-gradient(90deg,#e6a200,#ffd166)}
+.fill-red{background:linear-gradient(90deg,#d42040,#ff4d6d)}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div class="logo">SQ<span>-LAB</span> <span style="font-size:10px;color:var(--muted)">v2.6</span></div>
+  <div class="tab-bar" id="tab-bar">
+    <button class="tab active" onclick="switchLab('vmware')" id="tab-vmware">
+      <span class="tab-dot" style="background:#0090cc"></span>VMware vSphere
+    </button>
+    <button class="tab" onclick="switchLab('purestorage')" id="tab-purestorage">
+      <span class="tab-dot" style="background:#f96803"></span>Pure Storage
+    </button>
+    <button class="tab" onclick="switchLab('veeam')" id="tab-veeam">
+      <span class="tab-dot green"></span>Veeam B&amp;R
+    </button>
+    <button class="tab" onclick="switchLab('digicert')" id="tab-digicert">
+      <span class="tab-dot yellow"></span>DigiCert PKI
+    </button>
+    <button class="tab" onclick="switchLab('openvpn')" id="tab-openvpn">
+      <span class="tab-dot purple"></span>OpenVPN
+    </button>
+    <button class="tab" onclick="switchLab('aws')" id="tab-aws">
+      <span class="tab-dot orange"></span>AWS Cloud
+    </button>
+    <button class="tab" onclick="switchLab('devops')" id="tab-devops">
+      <span class="tab-dot red"></span>DevOps/Automation
+    </button>
+  </div>
+  <div class="sys-info">
+    <span id="clock-display">--:--:--</span>
+    <span class="sys-badge" id="xp-badge">⚡ XP: 0</span>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div class="sidebar-section">Navigation</div>
+    <div class="nav-item active" onclick="setSideNav(this,'overview')" data-lab-nav>
+      <span class="nav-icon">🗂</span> Overview <span class="nav-badge">Lab 1</span>
+    </div>
+    <div class="nav-item" onclick="setSideNav(this,'tasks')" data-lab-nav>
+      <span class="nav-icon">⚙️</span> Tasks <span class="nav-badge" id="task-badge">0/5</span>
+    </div>
+    <div class="nav-item" onclick="setSideNav(this,'terminal')" data-lab-nav>
+      <span class="nav-icon">💻</span> Terminal
+    </div>
+    <div class="nav-item" onclick="setSideNav(this,'quiz')" data-lab-nav>
+      <span class="nav-icon">📝</span> Knowledge Check
+    </div>
+    <div class="sidebar-section">Resources</div>
+    <div class="nav-item" onclick="openDocs()" style="color:var(--accent)">
+      <span class="nav-icon">📖</span> Docs <span class="nav-badge">↗</span>
+    </div>
+    <div class="nav-item" onclick="showXpHistory()">
+      <span class="nav-icon">🏆</span> Progress <span class="nav-badge" id="level-badge">Lvl 1</span>
+    </div>
+    <div class="sidebar-section">Labs</div>
+    <div class="nav-item" onclick="switchLab('vmware');setSideNavReset()">
+      <span class="nav-icon" style="color:#0090cc">●</span> VMware
+    </div>
+    <div class="nav-item" onclick="switchLab('purestorage');setSideNavReset()">
+      <span class="nav-icon" style="color:#f96803">●</span> Pure Storage
+    </div>
+    <div class="nav-item" onclick="switchLab('veeam');setSideNavReset()">
+      <span class="nav-icon" style="color:var(--green)">●</span> Veeam
+    </div>
+    <div class="nav-item" onclick="switchLab('digicert');setSideNavReset()">
+      <span class="nav-icon" style="color:var(--yellow)">●</span> DigiCert
+    </div>
+    <div class="nav-item" onclick="switchLab('openvpn');setSideNavReset()">
+      <span class="nav-icon" style="color:var(--purple)">●</span> OpenVPN
+    </div>
+    <div class="nav-item" onclick="switchLab('aws');setSideNavReset()">
+      <span class="nav-icon" style="color:var(--orange)">●</span> AWS
+    </div>
+    <div class="nav-item" onclick="switchLab('devops');setSideNavReset()">
+      <span class="nav-icon" style="color:var(--red)">●</span> DevOps
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div id="content">
+
+    <!-- ============================== VMWARE LAB ============================== -->
+    <div class="lab-view active" id="lab-vmware">
+      <div class="lab-header">
+        <div>
+          <div class="lab-title">🖥 VMware vSphere Lab — Cluster Management</div>
+          <div class="lab-subtitle">ESXi hosts · Virtual Machines · vMotion · Snapshots · Resource Pools</div>
+        </div>
+        <div class="lab-status">
+          <span class="status-pill online">● vCenter Online</span>
+          <span class="status-pill online">● ESXi-01 Online</span>
+          <span class="status-pill warning">⚠ ESXi-02 Degraded</span>
+        </div>
+      </div>
+      <div class="lab-tabs">
+        <div class="lab-tab active" onclick="switchInnerTab(this,'vm-inventory')">VM Inventory</div>
+        <div class="lab-tab" onclick="switchInnerTab(this,'vm-deploy')">Deploy VM</div>
+        <div class="lab-tab" onclick="switchInnerTab(this,'vm-vmotion')">vMotion</div>
+        <div class="lab-tab" onclick="switchInnerTab(this,'vm-snapshots')">Snapshots</div>
+        <div class="lab-tab" onclick="switchInnerTab(this,'vm-topology')">Topology</div>
+        <div class="lab-tab" onclick="switchInnerTab(this,'vm-terminal')">Terminal</div>
+      </div>
+      <div class="split-pane">
+        <div class="pane-left">
+          <!-- VM Inventory -->
+          <div class="lab-tab-pane active" id="vm-inventory">
+            <div class="card-row" style="margin-bottom:12px">
+              <div class="card metric accent"><div class="metric-val" id="vm-total">8</div><div class="metric-label">Total VMs</div></div>
+              <div class="card metric green"><div class="metric-val" id="vm-on">5</div><div class="metric-label">Powered On</div></div>
+              <div class="card metric yellow"><div class="metric-val" id="vm-off">3</div><div class="metric-label">Powered Off</div></div>
+            </div>
+            <div class="card">
+              <div class="card-title">Virtual Machine Inventory — selectquote.local</div>
+              <table class="vm-table" style="margin-top:8px">
+                <thead><tr>
+                  <th>VM Name</th><th>OS</th><th>vCPU</th><th>RAM (GB)</th><th>State</th><th>Host</th><th>Actions</th>
+                </tr></thead>
+                <tbody id="vm-tbody"></tbody>
+              </table>
+            </div>
+            <div class="metrics-grid" style="margin-top:12px">
+              <div class="card"><div class="card-title">ESXi-01 CPU</div>
+                <div class="storage-row"><div class="storage-label"><span>Utilization</span><span id="cpu1-val">34%</span></div><div class="storage-bar"><div class="storage-fill fill-green" id="cpu1-bar" style="width:34%"></div></div></div>
+              </div>
+              <div class="card"><div class="card-title">ESXi-01 RAM</div>
+                <div class="storage-row"><div class="storage-label"><span>Utilization</span><span>61%</span></div><div class="storage-bar"><div class="storage-fill fill-yellow" style="width:61%"></div></div></div>
+              </div>
+              <div class="card"><div class="card-title">ESXi-02 CPU</div>
+                <div class="storage-row"><div class="storage-label"><span>Utilization</span><span>87%</span></div><div class="storage-bar"><div class="storage-fill fill-red" style="width:87%"></div></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Deploy VM -->
+          <div class="lab-tab-pane" id="vm-deploy">
+            <div class="wizard" id="deploy-wizard">
+              <div class="wizard-steps">
+                <div class="wizard-step active" id="wz-1">1. Name &amp; OS</div>
+                <div class="wizard-step todo" id="wz-2">2. Hardware</div>
+                <div class="wizard-step todo" id="wz-3">3. Storage</div>
+                <div class="wizard-step todo" id="wz-4">4. Network</div>
+                <div class="wizard-step todo" id="wz-5">5. Review</div>
+              </div>
+              <div class="wizard-body" id="wz-body">
+                <div id="wz-pane-1">
+                  <div class="form-row"><label class="form-label">VM Name</label><input class="form-input" id="vm-name-input" placeholder="e.g. SQ-WEB-01" /></div>
+                  <div class="form-row"><label class="form-label">Guest OS Family</label>
+                    <select class="form-select" id="vm-os-input">
+                      <option>Windows Server 2022</option>
+                      <option>Windows Server 2019</option>
+                      <option>Ubuntu Server 22.04</option>
+                      <option>Red Hat Enterprise Linux 9</option>
+                      <option>CentOS Stream 9</option>
+                    </select>
+                  </div>
+                  <div class="form-row"><label class="form-label">Template / ISO</label>
+                    <select class="form-select">
+                      <option>SQ-Win2022-Template (Golden Image)</option>
+                      <option>SQ-Ubuntu22-Template (Golden Image)</option>
+                      <option>ISO: Windows Server 2022 Eval</option>
+                    </select>
+                  </div>
+                </div>
+                <div id="wz-pane-2" style="display:none">
+                  <div class="form-row"><label class="form-label">vCPU Count</label><input class="form-input" type="number" id="vm-cpu" value="4" min="1" max="32" /></div>
+                  <div class="form-row"><label class="form-label">Memory (GB)</label><input class="form-input" type="number" id="vm-ram" value="8" min="1" max="512" /></div>
+                  <div class="form-row"><label class="form-label">Disk Size (GB)</label><input class="form-input" type="number" id="vm-disk" value="80" /></div>
+                </div>
+                <div id="wz-pane-3" style="display:none">
+                  <div class="form-row"><label class="form-label">Datastore</label>
+                    <select class="form-select">
+                      <option>Pure-FlashArray-DS01 (12.4 TB free)</option>
+                      <option>Pure-FlashArray-DS02 (8.1 TB free)</option>
+                    </select>
+                  </div>
+                  <div class="form-row"><label class="form-label">Disk Provisioning</label>
+                    <select class="form-select">
+                      <option>Thin Provision (recommended)</option>
+                      <option>Thick Provision Lazy Zeroed</option>
+                      <option>Thick Provision Eager Zeroed</option>
+                    </select>
+                  </div>
+                </div>
+                <div id="wz-pane-4" style="display:none">
+                  <div class="form-row"><label class="form-label">Port Group / Network</label>
+                    <select class="form-select">
+                      <option>VLAN-10-Production (192.168.10.0/24)</option>
+                      <option>VLAN-20-DMZ (10.20.0.0/24)</option>
+                      <option>VLAN-30-Backup-Net (172.16.30.0/24)</option>
+                    </select>
+                  </div>
+                  <div class="form-row"><label class="form-label">Adapter Type</label>
+                    <select class="form-select"><option>VMXNET3 (recommended)</option><option>E1000E</option></select>
+                  </div>
+                </div>
+                <div id="wz-pane-5" style="display:none">
+                  <div class="card" id="review-card" style="font-family:var(--font-mono);font-size:12px;line-height:2;color:var(--muted)">
+                    Review summary will appear here.
+                  </div>
+                </div>
+              </div>
+              <div class="wizard-nav">
+                <button class="btn btn-ghost" id="wz-back" onclick="wizardBack()" style="display:none">← Back</button>
+                <button class="btn btn-primary" id="wz-next" onclick="wizardNext()">Next →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- vMotion -->
+          <div class="lab-tab-pane" id="vm-vmotion">
+            <div class="card" style="margin-bottom:12px">
+              <div class="card-title">vMotion — Live VM Migration</div>
+              <div class="card-body">Migrate a running VM from ESXi-01 to ESXi-02 with zero downtime. vMotion transfers memory state over the vMotion network while the VM keeps running.</div>
+            </div>
+            <div class="card-row">
+              <div class="card" style="text-align:center;padding:20px">
+                <div style="font-size:11px;color:var(--muted);font-family:var(--font-mono);margin-bottom:8px">ESXi-01 (Source)</div>
+                <div style="font-size:28px">🖥</div>
+                <div style="font-size:13px;color:var(--text);margin-top:8px">10.0.0.10</div>
+                <div style="font-size:11px;color:var(--muted)">CPU: 34% | RAM: 61%</div>
+                <div id="vm-source" style="margin-top:12px">
+                  <select class="form-select" id="vmotion-vm"><option>SQ-WEB-01</option><option>SQ-APP-01</option><option>SQ-DB-01</option></select>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;padding:20px;font-size:24px;color:var(--accent)" id="vmotion-arrow">→</div>
+              <div class="card" style="text-align:center;padding:20px">
+                <div style="font-size:11px;color:var(--muted);font-family:var(--font-mono);margin-bottom:8px">ESXi-02 (Destination)</div>
+                <div style="font-size:28px">🖥</div>
+                <div style="font-size:13px;color:var(--text);margin-top:8px">10.0.0.11</div>
+                <div style="font-size:11px;color:var(--yellow)">CPU: 87% | RAM: 44%</div>
+                <div style="margin-top:12px;font-size:11px;color:var(--muted)">Target Host</div>
+              </div>
+            </div>
+            <div style="margin-top:12px;display:flex;gap:10px;align-items:center">
+              <button class="btn btn-primary" onclick="doVMotion()">▶ Start vMotion</button>
+              <span id="vmotion-status" style="font-size:12px;color:var(--muted);font-family:var(--font-mono)">Ready</span>
+            </div>
+            <div class="card" style="margin-top:12px;display:none" id="vmotion-log">
+              <div class="card-title" style="font-family:var(--font-mono);font-size:12px">vMotion Progress</div>
+              <div id="vmotion-log-body" style="font-family:var(--font-mono);font-size:11px;line-height:1.8;color:var(--muted);margin-top:8px"></div>
+              <div class="pbar-wrap" style="margin-top:8px"><div class="pbar-fill" id="vmotion-pbar" style="width:0%"></div></div>
+            </div>
+          </div>
+
+          <!-- Snapshots -->
+          <div class="lab-tab-pane" id="vm-snapshots">
+            <div class="card" style="margin-bottom:12px">
+              <div class="card-title">Snapshot Manager</div>
+              <div class="card-body">Create point-in-time snapshots before risky changes. <span style="color:var(--yellow)">⚠ Snapshots are NOT backups</span> — don't leave them running for more than a few days.</div>
+            </div>
+            <div class="form-row"><label class="form-label">Select VM</label>
+              <select class="form-select" id="snap-vm" style="max-width:300px">
+                <option>SQ-WEB-01</option><option>SQ-APP-01</option><option>SQ-DB-01</option>
+              </select>
+            </div>
+            <div class="form-row"><label class="form-label">Snapshot Name</label>
+              <input class="form-input" id="snap-name" placeholder="Before-Patch-Tuesday-May2026" style="max-width:300px"/>
+            </div>
+            <div class="checkbox-row"><input type="checkbox" id="snap-memory"> <label for="snap-memory">Snapshot VM memory</label></div>
+            <div class="checkbox-row"><input type="checkbox" id="snap-quiesce"> <label for="snap-quiesce">Quiesce guest filesystem (requires VMware Tools)</label></div>
+            <button class="btn btn-primary" style="margin-top:8px" onclick="doSnapshot()">📸 Take Snapshot</button>
+            <div class="card" style="margin-top:14px">
+              <div class="card-title">Snapshot Tree</div>
+              <div id="snap-tree" style="font-family:var(--font-mono);font-size:12px;color:var(--muted);line-height:2;margin-top:6px">
+                <div>📦 You Are Here (Current State)</div>
+                <div style="color:var(--green)">  └─ Before-Patch-Apr2026 — <span style="color:var(--muted)">2026-04-01 14:32 | 2.3 GB</span> <button class="vm-action snap" onclick="doRevert()">Revert</button></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Topology -->
+          <div class="lab-tab-pane" id="vm-topology">
+            <div class="card">
+              <div class="card-title">vSphere Cluster Topology — selectquote.local</div>
+              <svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" style="width:100%;margin-top:8px">
+                <defs>
+                  <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+                    <polygon points="0 0, 8 3, 0 6" fill="#1e3a5f"/>
+                  </marker>
+                </defs>
+                <!-- vCenter -->
+                <g class="topo-node" onclick="topoClick('vcenter')">
+                  <rect x="250" y="20" width="140" height="44" rx="8" fill="#0d2540" stroke="#0090cc" stroke-width="1.5"/>
+                  <text x="320" y="37" text-anchor="middle" fill="#00d4ff" font-size="11" font-family="JetBrains Mono,monospace" font-weight="700">vCenter Server</text>
+                  <text x="320" y="52" text-anchor="middle" fill="#7a9bb8" font-size="10" font-family="JetBrains Mono,monospace">10.0.0.5 (VCSA)</text>
+                </g>
+                <!-- Lines from vCenter -->
+                <line x1="250" y1="42" x2="160" y2="120" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#arr)"/>
+                <line x1="390" y1="42" x2="480" y2="120" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#arr)"/>
+                <!-- ESXi-01 -->
+                <g class="topo-node" onclick="topoClick('esxi01')">
+                  <rect x="60" y="120" width="160" height="44" rx="8" fill="#0d2540" stroke="#00e5a0" stroke-width="1.5"/>
+                  <text x="140" y="137" text-anchor="middle" fill="#00e5a0" font-size="11" font-family="JetBrains Mono,monospace" font-weight="700">ESXi-01</text>
+                  <text x="140" y="153" text-anchor="middle" fill="#7a9bb8" font-size="10" font-family="JetBrains Mono,monospace">10.0.0.10 | 48-core</text>
+                </g>
+                <!-- ESXi-02 -->
+                <g class="topo-node" onclick="topoClick('esxi02')">
+                  <rect x="420" y="120" width="160" height="44" rx="8" fill="#1a1200" stroke="#ffd166" stroke-width="1.5"/>
+                  <text x="500" y="137" text-anchor="middle" fill="#ffd166" font-size="11" font-family="JetBrains Mono,monospace" font-weight="700">ESXi-02 ⚠</text>
+                  <text x="500" y="153" text-anchor="middle" fill="#7a9bb8" font-size="10" font-family="JetBrains Mono,monospace">10.0.0.11 | 48-core</text>
+                </g>
+                <!-- VM boxes under ESXi-01 -->
+                <line x1="100" y1="164" x2="80" y2="220" stroke="#1e3a5f" stroke-width="1"/>
+                <line x1="140" y1="164" x2="140" y2="220" stroke="#1e3a5f" stroke-width="1"/>
+                <line x1="180" y1="164" x2="200" y2="220" stroke="#1e3a5f" stroke-width="1"/>
+                <rect x="40" y="220" width="80" height="36" rx="6" fill="#0a1a2e" stroke="#1e3a5f" stroke-width="1"/>
+                <text x="80" y="235" text-anchor="middle" fill="#c8d8e8" font-size="9" font-family="JetBrains Mono,monospace">SQ-WEB-01</text>
+                <text x="80" y="248" text-anchor="middle" fill="#00e5a0" font-size="9" font-family="JetBrains Mono,monospace">● ON</text>
+                <rect x="100" y="220" width="80" height="36" rx="6" fill="#0a1a2e" stroke="#1e3a5f" stroke-width="1"/>
+                <text x="140" y="235" text-anchor="middle" fill="#c8d8e8" font-size="9" font-family="JetBrains Mono,monospace">SQ-APP-01</text>
+                <text x="140" y="248" text-anchor="middle" fill="#00e5a0" font-size="9" font-family="JetBrains Mono,monospace">● ON</text>
+                <rect x="160" y="220" width="80" height="36" rx="6" fill="#0a1a2e" stroke="#1e3a5f" stroke-width="1"/>
+                <text x="200" y="235" text-anchor="middle" fill="#c8d8e8" font-size="9" font-family="JetBrains Mono,monospace">SQ-DB-01</text>
+                <text x="200" y="248" text-anchor="middle" fill="#00e5a0" font-size="9" font-family="JetBrains Mono,monospace">● ON</text>
+                <!-- VM boxes under ESXi-02 -->
+                <line x1="460" y1="164" x2="440" y2="220" stroke="#1e3a5f" stroke-width="1"/>
+                <line x1="500" y1="164" x2="500" y2="220" stroke="#1e3a5f" stroke-width="1"/>
+                <rect x="400" y="220" width="80" height="36" rx="6" fill="#0a1a2e" stroke="#1e3a5f" stroke-width="1"/>
+                <text x="440" y="235" text-anchor="middle" fill="#c8d8e8" font-size="9" font-family="JetBrains Mono,monospace">SQ-AD-01</text>
+                <text x="440" y="248" text-anchor="middle" fill="#ff4d6d" font-size="9" font-family="JetBrains Mono,monospace">● OFF</text>
+                <rect x="460" y="220" width="80" height="36" rx="6" fill="#0a1a2e" stroke="#1e3a5f" stroke-width="1"/>
+                <text x="500" y="235" text-anchor="middle" fill="#c8d8e8" font-size="9" font-family="JetBrains Mono,monospace">SQ-VPN-01</text>
+                <text x="500" y="248" text-anchor="middle" fill="#00e5a0" font-size="9" font-family="JetBrains Mono,monospace">● ON</text>
+                <!-- Pure Storage -->
+                <g class="topo-node" onclick="topoClick('pure')">
+                  <rect x="225" y="310" width="190" height="40" rx="8" fill="#1a0d00" stroke="#f96803" stroke-width="1.5"/>
+                  <text x="320" y="326" text-anchor="middle" fill="#f96803" font-size="11" font-family="JetBrains Mono,monospace" font-weight="700">Pure FlashArray</text>
+                  <text x="320" y="341" text-anchor="middle" fill="#7a9bb8" font-size="9" font-family="JetBrains Mono,monospace">SAN: 10.0.0.50 | 52TB usable</text>
+                </g>
+                <line x1="140" y1="164" x2="280" y2="310" stroke="#f96803" stroke-width="1" stroke-dasharray="4,3" opacity=".5"/>
+                <line x1="500" y1="164" x2="380" y2="310" stroke="#f96803" stroke-width="1" stroke-dasharray="4,3" opacity=".5"/>
+                <!-- Legend -->
+                <text x="20" y="356" fill="#3a5a7a" font-size="9" font-family="JetBrains Mono,monospace">Click any node for details</text>
+              </svg>
+            </div>
+            <div class="card" style="margin-top:10px;font-family:var(--font-mono);font-size:12px" id="topo-detail">
+              <div class="card-title" id="topo-detail-title">Click a node above</div>
+              <div id="topo-detail-body" class="card-body" style="margin-top:4px">Select any component in the topology diagram to see its details.</div>
+            </div>
+          </div>
+
+          <!-- Terminal -->
+          <div class="lab-tab-pane" id="vm-terminal">
+            <div class="card" style="margin-bottom:8px">
+              <div class="card-title">ESXi Shell / PowerCLI Terminal</div>
+              <div class="card-body">Practice real vSphere commands. Type <code style="color:var(--accent)">help</code> for available commands.</div>
+            </div>
+            <div class="terminal" style="flex:1">
+              <div class="term-bar"><div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div><div class="term-title">PowerCLI → vcenter.selectquote.local</div></div>
+              <div class="term-body" id="vmterm-output">
+                <div class="term-line info">PowerCLI 13.1 — Connected to vCenter 8.0.2</div>
+                <div class="term-line info">Datacenter: SelectQuote-DC | Cluster: SQ-Compute-Cluster</div>
+                <div class="term-line prompt">Type 'help' to see available commands.</div>
+              </div>
+              <div class="term-input-row">
+                <span>PS C:\&gt;</span>
+                <input class="term-input" id="vmterm-input" placeholder="Enter PowerCLI command..." onkeydown="if(event.key==='Enter')runVMCmd()"/>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <!-- Right Panel -->
+        <div class="pane-right">
+          <div class="rpanel-header">💡 Lab Guide & Hints</div>
+          <div class="rpanel-body">
+            <div class="hint-item tip"><div class="hint-title">💡 What is ESXi?</div>VMware ESXi is a Type-1 hypervisor installed directly on server hardware. It runs VMs by virtualizing CPU, RAM, storage, and networking. vCenter manages multiple ESXi hosts from one UI.</div>
+            <div class="hint-item warn"><div class="hint-title">⚠ ESXi-02 Alert</div>CPU at 87% — this is why vMotion is useful! Move VMs from overloaded hosts to underutilized ones automatically with DRS, or manually with vMotion.</div>
+            <div class="hint-item"><div class="hint-title">📋 Lab Tasks</div>
+              <div id="vm-task-list" style="margin-top:6px;font-size:12px;line-height:2"></div>
+            </div>
+            <div class="quiz-wrap">
+              <div class="hint-item tip"><div class="hint-title">🧠 Quick Check</div></div>
+              <div id="vm-quiz-area"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================== PURE STORAGE LAB ============================== -->
+    <div class="lab-view" id="lab-purestorage">
+      <div class="lab-header">
+        <div>
+          <div class="lab-title">🗄 Pure Storage FlashArray Lab</div>
+          <div class="lab-subtitle">Volumes · Snapshots · Replication · Data Reduction · Pure1</div>
+        </div>
+        <div class="lab-status">
+          <span class="status-pill online">● Array Online</span>
+          <span class="status-pill online">● Replication Active</span>
+        </div>
+      </div>
+      <div class="lab-tabs">
+        <div class="lab-tab active" onclick="switchInnerTab(this,'ps-dashboard')">Dashboard</div>
+        <div class="lab-tab" onclick="switchInnerTab(this,'ps-volumes')">Volumes</div>
+        <div class="lab-tab" onclick="switchInnerTab(this,'ps-snapshots')">Snapshots</div>
+        <div class="lab-tab" onclick="switchInnerTab(this,'ps-replication')">Replication</div>
+        <div class="lab-tab" onclick="switchInnerTab(this,'ps-terminal')">pureapi CLI</div>
+      </div>
+      <div class="split-pane">
+        <div class="pane-left">
+          <div class="lab-tab-pane active" id="ps-dashboard">
+            <div class="metrics-grid">
+              <div class="metric card green"><div class="metric-val">52.4 TB</div><div class="metric-label">Usable Capacity</div></div>
+              <div class="metric card accent"><div class="metric-val">28.1 TB</div><div class="metric-label">Data Written</div></div>
+              <div class="metric card yellow"><div class="metric-val">5.8:1</div><div class="metric-label">Data Reduction</div></div>
+            </div>
+            <div class="card" style="margin-top:12px">
+              <div class="card-title">Capacity Breakdown</div>
+              <div style="margin-top:10px">
+                <div class="storage-row"><div class="storage-label"><span>Total Physical Used</span><span>54%</span></div><div class="storage-bar"><div class="storage-fill fill-green" style="width:54%"></div></div></div>
+                <div class="storage-row"><div class="storage-label"><span>Deduplication Savings</span><span>38%</span></div><div class="storage-bar"><div class="storage-fill fill-yellow" style="width:38%"></div></div></div>
+                <div class="storage-row"><div class="storage-label"><span>Compression Savings</span><span>21%</span></div><div class="storage-bar"><div class="storage-fill fill-green" style="width:21%"></div></div></div>
+              </div>
+            </div>
+            <div class="card-row" style="margin-top:12px">
+              <div class="card">
+                <div class="card-title">Latency (Read)</div>
+                <div class="metric-val accent" style="font-size:20px;font-family:var(--font-mono)">0.18 ms</div>
+                <div class="card-body" style="margin-top:4px">Sub-millisecond — NVMe flash advantage</div>
+              </div>
+              <div class="card">
+                <div class="card-title">IOPS (Total)</div>
+                <div class="metric-val green" style="font-size:20px;font-family:var(--font-mono)">142,301</div>
+                <div class="card-body" style="margin-top:4px">Across all connected hosts</div>
+              </div>
+            </div>
+          </div>
+          <div class="lab-tab-pane" id="ps-volumes">
+            <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px">
+              <button class="btn btn-primary" onclick="createPSVolume()">+ Create Volume</button>
+              <span style="font-size:12px;color:var(--muted);font-family:var(--font-mono)">5 volumes provisioned</span>
+            </div>
+            <table class="vm-table">
+              <thead><tr><th>Volume Name</th><th>Size</th><th>Connected Host</th><th>IOPS</th><th>Data Reduction</th><th>Actions</th></tr></thead>
+              <tbody id="ps-vol-tbody"></tbody>
+            </table>
+          </div>
+          <div class="lab-tab-pane" id="ps-snapshots">
+            <div class="card" style="margin-bottom:12px">
+              <div class="card-title">Pure Storage Snapshots</div>
+              <div class="card-body">Pure snapshots are instant and space-efficient (copy-on-write). They don't require a full copy — only changed blocks consume additional space.</div>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px">
+              <select class="form-select" id="ps-snap-vol" style="max-width:250px"><option>vol-vmware-ds01</option><option>vol-db-prod01</option><option>vol-veeam-repo01</option></select>
+              <button class="btn btn-primary" onclick="doPureSnapshot()">📸 Create Snapshot</button>
+            </div>
+            <table class="vm-table" id="ps-snap-table">
+              <thead><tr><th>Snapshot Name</th><th>Source Volume</th><th>Created</th><th>Size Delta</th><th>Actions</th></tr></thead>
+              <tbody id="ps-snap-tbody"></tbody>
+            </table>
+          </div>
+          <div class="lab-tab-pane" id="ps-replication">
+            <div class="card" style="margin-bottom:12px">
+              <div class="card-title">Async Replication — DR Site</div>
+              <div class="card-body">Protection Groups replicate volumes to the DR FlashArray on a schedule. RPO = last successful replication lag.</div>
+            </div>
+            <div class="card-row">
+              <div class="card" style="text-align:center">
+                <div style="font-size:11px;color:var(--muted);font-family:var(--font-mono)">Primary Array</div>
+                <div style="font-size:28px;margin:8px 0">🗄</div>
+                <div style="color:var(--orange);font-size:12px;font-weight:700">FA-HQ-01</div>
+                <div style="font-size:11px;color:var(--muted)">Kansas City DC</div>
+                <div style="font-size:11px;color:var(--green);margin-top:4px">● Online</div>
+              </div>
+              <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0 12px">
+                <div style="font-size:11px;color:var(--muted);font-family:var(--font-mono)">Async Repl</div>
+                <div style="font-size:20px;color:var(--accent)">⟷</div>
+                <div style="font-size:10px;color:var(--green);font-family:var(--font-mono)">RPO: 15 min</div>
+              </div>
+              <div class="card" style="text-align:center">
+                <div style="font-size:11px;color:var(--muted);font-family:var(--font-mono)">DR Array</div>
+                <div style="font-size:28px;margin:8px 0">🗄</div>
+                <div style="color:var(--orange);font-size:12px;font-weight:700">FA-DR-01</div>
+                <div style="font-size:11px;color:var(--muted)">AWS Direct Connect</div>
+                <div style="font-size:11px;color:var(--green);margin-top:4px">● Standby</div>
+              </div>
+            </div>
+            <button class="btn btn-primary" style="margin-top:12px" onclick="doReplication()">▶ Trigger Manual Replication</button>
+            <div id="repl-status" style="font-size:12px;color:var(--muted);font-family:var(--font-mono);margin-top:8px"></div>
+          </div>
+          <div class="lab-tab-pane" id="ps-terminal">
+            <div class="terminal">
+              <div class="term-bar"><div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div><div class="term-title">Pure Storage REST CLI — FA-HQ-01</div></div>
+              <div class="term-body" id="psterm-output">
+                <div class="term-line info">Connected to Pure FlashArray FA-HQ-01 (Purity 6.5.2)</div>
+                <div class="term-line info">Type 'help' for available commands.</div>
+              </div>
+              <div class="term-input-row">
+                <span>pure$&gt;</span>
+                <input class="term-input" id="psterm-input" placeholder="purecli command..." onkeydown="if(event.key==='Enter')runPSCmd()"/>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pane-right">
+          <div class="rpanel-header">💡 Pure Storage Guide</div>
+          <div class="rpanel-body">
+            <div class="hint-item tip"><div class="hint-title">💡 All-Flash Advantage</div>Pure NVMe flash delivers sub-millisecond latency. Traditional SAN with spinning disks averages 5-15ms. For VMware VMs and databases, this matters enormously.</div>
+            <div class="hint-item"><div class="hint-title">📊 Data Reduction</div>Pure typically achieves 5:1+ data reduction. This means 10TB of actual data may only need 2TB of physical flash capacity — dedup + compression working together.</div>
+            <div class="hint-item warn"><div class="hint-title">⚠ RPO vs RTO</div><strong>RPO</strong> = max data you can lose (backup frequency)<br/><strong>RTO</strong> = max downtime you can tolerate (how fast you recover)</div>
+            <div id="ps-quiz-area" class="quiz-wrap"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================== VEEAM LAB ============================== -->
+    <div class="lab-view" id="lab-veeam">
+      <div class="lab-header">
+        <div>
+          <div class="lab-title">🛡 Veeam Backup &amp; Replication Lab</div>
+          <div class="lab-subtitle">Backup Jobs · Restore · SureBackup · Repositories · CBT</div>
+        </div>
+        <div class="lab-status">
+          <span class="status-pill online">● VBR Console Online</span>
+          <span class="status-pill online">● Repo: 8.2 TB Free</span>
+        </div>
+      </div>
+      <div class="lab-tabs">
+        <div class="lab-tab active" onclick="switchInnerTab(this,'veeam-jobs')">Backup Jobs</div>
+        <div class="lab-tab" onclick="switchInnerTab(this,'veeam-restore')">Restore</div>
+        <div class="lab-tab" onclick="switchInnerTab(this,'veeam-surebackup')">SureBackup</div>
+        <div class="lab-tab" onclick="switchInnerTab(this,'veeam-repo')">Repository</div>
+        <div class="lab-tab" onclick="switchInnerTab(this,'veeam-terminal')">PowerShell</div>
+      </div>
+      <div class="split-pane">
+        <div class="pane-left">
+          <div class="lab-tab-pane active" id="veeam-jobs">
+            <div style="display:flex;gap:10px;margin-bottom:12px">
+              <button class="btn btn-primary" onclick="createVeeamJob()">+ New Backup Job</button>
+              <button class="btn btn-ghost" onclick="runAllJobs()">▶ Run All</button>
+            </div>
+            <table class="vm-table">
+              <thead><tr><th>Job Name</th><th>Type</th><th>VMs</th><th>Schedule</th><th>Last Result</th><th>Next Run</th><th>Actions</th></tr></thead>
+              <tbody id="veeam-job-tbody"></tbody>
+            </table>
+            <div class="card" style="margin-top:12px">
+              <div class="card-title">Active Job Log</div>
+              <div id="veeam-job-log" style="font-family:var(--font-mono);font-size:11px;color:var(--muted);line-height:1.8;min-height:80px;margin-top:6px">
+                <div class="term-line info">Waiting for jobs...</div>
+              </div>
+            </div>
+          </div>
+          <div class="lab-tab-pane" id="veeam-restore">
+            <div class="card" style="margin-bottom:12px">
+              <div class="card-title">Instant VM Recovery</div>
+              <div class="card-body">Boot a VM directly from the backup file — no need to copy data first. Powered by Veeam vPower NFS technology. VM is live in under 60 seconds.</div>
+            </div>
+            <div class="form-row"><label class="form-label">Select Restore Point</label>
+              <select class="form-select" id="restore-vm" style="max-width:300px">
+                <option>SQ-WEB-01 — 2026-05-12 22:00 (Incremental)</option>
+                <option>SQ-WEB-01 — 2026-05-11 22:00 (Full)</option>
+                <option>SQ-DB-01 — 2026-05-12 22:00 (Incremental)</option>
+              </select>
+            </div>
+            <div class="form-row"><label class="form-label">Restore Mode</label>
+              <select class="form-select" id="restore-mode" style="max-width:300px">
+                <option>Instant Recovery (boot from backup NFS)</option>
+                <option>Full Restore (copy to production storage)</option>
+                <option>Restore to new location</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" onclick="doRestore()">▶ Start Restore</button>
+            <div id="restore-progress" style="margin-top:12px;display:none">
+              <div class="card">
+                <div class="card-title" style="font-family:var(--font-mono)">Restore Progress</div>
+                <div id="restore-log" style="font-family:var(--font-mono);font-size:11px;line-height:1.8;margin-top:6px"></div>
+                <div class="pbar-wrap" style="margin-top:8px"><div class="pbar-fill" id="restore-pbar" style="width:0%"></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="lab-tab-pane" id="veeam-surebackup">
+            <div class="card" style="margin-bottom:12px">
+              <div class="card-title">SureBackup — Automated Backup Verification</div>
+              <div class="card-body">SureBackup boots VMs from backup files in an isolated virtual lab, runs automated tests (ping, heartbeat, app scripts), and reports pass/fail. Proves your backups are actually recoverable.</div>
+            </div>
+            <div class="card-row" style="margin-bottom:12px">
+              <div class="card">
+                <div class="card-title">Application Group</div>
+                <div style="margin-top:8px;font-size:12px;color:var(--muted);line-height:2">
+                  <div>1. <span style="color:var(--text)">SQ-AD-01</span> <span class="tag tag-blue">Domain Controller</span></div>
+                  <div>2. <span style="color:var(--text)">SQ-APP-01</span> <span class="tag tag-green">App Server</span></div>
+                  <div>3. <span style="color:var(--text)">SQ-WEB-01</span> <span class="tag tag-yellow">Web Server</span></div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-title">Virtual Lab Config</div>
+                <div style="font-size:12px;color:var(--muted);line-height:2;margin-top:6px">
+                  <div>Isolated Network: 172.31.0.0/24</div>
+                  <div>Masquerade IP: .196 suffix</div>
+                  <div>Proxy Appliance: 172.31.0.1</div>
+                </div>
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="doSureBackup()">▶ Run SureBackup Job</button>
+            <div id="surebackup-log" style="margin-top:12px;display:none">
+              <div class="card">
+                <div class="card-title" style="font-family:var(--font-mono)">SureBackup Execution Log</div>
+                <div id="sb-log-body" style="font-family:var(--font-mono);font-size:11px;line-height:1.8;margin-top:6px"></div>
+                <div class="pbar-wrap" style="margin-top:8px"><div class="pbar-fill" id="sb-pbar" style="width:0%"></div></div>
+              </div>
+            </div>
+          </div>
+          <div class="lab-tab-pane" id="veeam-repo">
+            <div class="metrics-grid" style="margin-bottom:12px">
+              <div class="metric card green"><div class="metric-val">12.4 TB</div><div class="metric-label">Total Capacity</div></div>
+              <div class="metric card yellow"><div class="metric-val">8.2 TB</div><div class="metric-label">Free Space</div></div>
+              <div class="metric card accent"><div class="metric-val">247</div><div class="metric-label">Restore Points</div></div>
+            </div>
+            <div class="card">
+              <div class="card-title">Scale-Out Backup Repository (SOBR)</div>
+              <div style="margin-top:10px;font-size:12px;line-height:1.8">
+                <div style="display:flex;align-items:center;gap:12px;padding:10px;background:var(--surface3);border-radius:8px;margin-bottom:8px">
+                  <span style="font-size:20px">💾</span>
+                  <div><div style="color:var(--text)">Performance Tier — Local NAS</div><div style="color:var(--muted)">6.2 TB free | Fast restore | Last 7 days</div></div>
+                  <span class="status-pill online" style="margin-left:auto">● Active</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;padding:10px;background:var(--surface3);border-radius:8px;margin-bottom:8px">
+                  <span style="font-size:20px">☁️</span>
+                  <div><div style="color:var(--text)">Capacity Tier — AWS S3</div><div style="color:var(--muted)">Immutable | 30-day retention | Auto-offload</div></div>
+                  <span class="status-pill online" style="margin-left:auto">● Active</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;padding:10px;background:var(--surface3);border-radius:8px">
+                  <span style="font-size:20px">🧊</span>
+                  <div><div style="color:var(--text)">Archive Tier — AWS Glacier</div><div style="color:var(--muted)">365-day compliance retention</div></div>
+                  <span class="status-pill online" style="margin-left:auto">● Active</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="lab-tab-pane" id="veeam-terminal">
+            <div class="terminal">
+              <div class="term-bar"><div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div><div class="term-title">Veeam PowerShell Module — VBR Server</div></div>
+              <div class="term-body" id="veeamterm-output">
+                <div class="term-line info">Veeam.Backup.PowerShell module loaded</div>
+                <div class="term-line info">Connected to VBR server: veeam01.selectquote.local</div>
+                <div class="term-line prompt">Type 'help' for available commands.</div>
+              </div>
+              <div class="term-input-row">
+                <span>PS&gt;</span>
+                <input class="term-input" id="veeamterm-input" placeholder="Get-VBRJob, Start-VBRJob..." onkeydown="if(event.key==='Enter')runVeeamCmd()"/>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pane-right">
+          <div class="rpanel-header">💡 Veeam Guide</div>
+          <div class="rpanel-body">
+            <div class="hint-item tip"><div class="hint-title">💡 3-2-1 Rule</div>3 copies of data · 2 different media · 1 offsite copy. Veeam SOBR with S3 capacity tier handles this automatically.</div>
+            <div class="hint-item warn"><div class="hint-title">⚠ CBT = Speed</div>Changed Block Tracking lets Veeam back up only changed disk blocks. A 200GB VM might only have 2GB of changes — 100x faster incremental backups.</div>
+            <div class="hint-item danger"><div class="hint-title">🔒 Immutable Backups</div>S3 Object Lock prevents deletion/modification for a set period. Even if ransomware encrypts your environment, immutable backups survive.</div>
+            <div id="veeam-quiz-area" class="quiz-wrap"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================== DIGICERT LAB ============================== -->
+    <div class="lab-view" id="lab-digicert">
+      <div class="lab-header">
+        <div>
+          <div class="lab-title">🔐 DigiCert PKI Lab — Certificate Lifecycle</div>
+          <div class="lab-subtitle">Generate CSR · Request Certificate · Install · Monitor Expiry</div>
+        </div>
+        <div class="lab-status">
+          <span class="status-pill warning">⚠ 2 Certs Expiring Soon</span>
+          <span class="status-pill online">● CA Online</span>
+        </div>
+      </div>
+      <div class="lab-tabs">
+        <div class="lab-tab active" onclick="switchInnerTab(this,'dc-inventory')">Certificate Inventory</div>
+        <div class="lab-tab" onclick="switchInnerTab(this,'dc-request')">Request Cert</div>
+        <div class="lab-tab" onclick="switchInnerTab(this,'dc-terminal')">OpenSSL CLI</div>
+      </div>
+      <div class="split-pane">
+        <div class="pane-left">
+          <div class="lab-tab-pane active" id="dc-inventory">
+            <div class="metrics-grid" style="margin-bottom:12px">
+              <div class="metric card accent"><div class="metric-val">14</div><div class="metric-label">Active Certs</div></div>
+              <div class="metric card yellow"><div class="metric-val">2</div><div class="metric-label">Expiring &lt;30d</div></div>
+              <div class="metric card red"><div class="metric-val">1</div><div class="metric-label">Expired</div></div>
+            </div>
+            <table class="vm-table">
+              <thead><tr><th>Common Name</th><th>Type</th><th>Valid From</th><th>Expires</th><th>Days Left</th><th>Actions</th></tr></thead>
+              <tbody id="dc-cert-tbody"></tbody>
+            </table>
+          </div>
+          <div class="lab-tab-pane" id="dc-request">
+            <div class="card" style="margin-bottom:12px">
+              <div class="card-title">Certificate Signing Request (CSR) Wizard</div>
+              <div class="card-body">Follow these steps to generate a CSR and submit it to DigiCert. The CSR contains your public key and identity information.</div>
+            </div>
+            <div class="step-list" id="dc-steps">
+              <div class="step"><div class="step-num active">1</div><div class="step-content">
+                <div class="step-title">Generate Key Pair on Server</div>
+                <div class="step-desc">Generate a 2048-bit RSA or 256-bit ECC key pair using OpenSSL or Windows certmgr.</div>
+                <div class="step-cmd" onclick="runDCStep(1)"><code>openssl genrsa -out selectquote.key 2048</code><span class="run-btn">▶ Run</span></div>
+              </div></div>
+              <div class="step"><div class="step-num todo">2</div><div class="step-content">
+                <div class="step-title">Create CSR from Private Key</div>
+                <div class="step-desc">The CSR encodes your public key + subject identity (CN, O, OU, C, SAN). Send this to DigiCert.</div>
+                <div class="step-cmd" onclick="runDCStep(2)"><code>openssl req -new -key selectquote.key -out selectquote.csr -subj "/CN=*.selectquote.com/O=SelectQuote/C=US"</code><span class="run-btn">▶ Run</span></div>
+              </div></div>
+              <div class="step"><div class="step-num todo">3</div><div class="step-content">
+                <div class="step-title">Submit CSR to DigiCert Portal</div>
+                <div class="step-desc">Log into DigiCert CertCentral. Choose certificate type (OV, EV, Wildcard). Paste CSR content. DigiCert validates your organization.</div>
+              </div></div>
+              <div class="step"><div class="step-num todo">4</div><div class="step-content">
+                <div class="step-title">Download and Install Certificate</div>
+                <div class="step-desc">Download the issued cert + intermediate chain. Install on IIS, Apache, Nginx, or the load balancer. Chain must be complete.</div>
+                <div class="step-cmd" onclick="runDCStep(4)"><code>openssl x509 -in selectquote.crt -text -noout | grep -E "Subject:|DNS:|Not After"</code><span class="run-btn">▶ Run</span></div>
+              </div></div>
+              <div class="step"><div class="step-num todo">5</div><div class="step-content">
+                <div class="step-title">Verify Certificate Chain</div>
+                <div class="step-desc">Ensure the full chain (leaf → intermediate → root) is trusted. Missing intermediate = browser errors for some clients.</div>
+                <div class="step-cmd" onclick="runDCStep(5)"><code>openssl verify -CAfile digicert-chain.pem selectquote.crt</code><span class="run-btn">▶ Run</span></div>
+              </div></div>
+            </div>
+            <div class="terminal" style="margin-top:12px">
+              <div class="term-bar"><div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div><div class="term-title">OpenSSL Output</div></div>
+              <div class="term-body" id="dc-term-output"><div class="term-line prompt">Click ▶ Run on any step to see output.</div></div>
+            </div>
+          </div>
+          <div class="lab-tab-pane" id="dc-terminal">
+            <div class="terminal">
+              <div class="term-bar"><div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div><div class="term-title">OpenSSL / Certutil Shell</div></div>
+              <div class="term-body" id="dcterm-output">
+                <div class="term-line info">OpenSSL 3.2 — DigiCert PKI Terminal</div>
+                <div class="term-line prompt">Type 'help' for commands. Try: openssl s_client -connect selectquote.com:443</div>
+              </div>
+              <div class="term-input-row">
+                <span>$&gt;</span>
+                <input class="term-input" id="dcterm-input" placeholder="openssl command..." onkeydown="if(event.key==='Enter')runDCCmd()"/>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pane-right">
+          <div class="rpanel-header">💡 PKI Guide</div>
+          <div class="rpanel-body">
+            <div class="hint-item tip"><div class="hint-title">💡 Certificate Chain</div>Browser → Leaf Cert → Intermediate CA → Root CA. All three must be present and trusted. Root CA is pre-installed in OS/browsers.</div>
+            <div class="hint-item warn"><div class="hint-title">⚠ Expiry = Outage</div>An expired cert causes immediate browser blocking. Always set calendar reminders 30, 14, and 7 days before expiry. Automate with DigiCert alerts.</div>
+            <div class="hint-item"><div class="hint-title">📋 Cert Types</div>DV = domain only · OV = organization verified · EV = extended verification · Wildcard = *.domain.com · SAN = multiple specific names</div>
+            <div id="dc-quiz-area" class="quiz-wrap"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================== OPENVPN LAB ============================== -->
+    <div class="lab-view" id="lab-openvpn">
+      <div class="lab-header">
+        <div>
+          <div class="lab-title">🔒 OpenVPN Lab — Remote Access &amp; Tunneling</div>
+          <div class="lab-subtitle">User Management · Tunnel Config · Monitoring · Troubleshooting</div>
+        </div>
+        <div class="lab-status">
+          <span class="status-pill online">● VPN Server Online</span>
+          <span class="status-pill online">● 24 Active Sessions</span>
+        </div>
+      </div>
+      <div class="lab-tabs">
+        <div class="lab-tab active" onclick="switchInnerTab(this,'vpn-dashboard')">Dashboard</div>
+        <div class="lab-tab" onclick="switchInnerTab(this,'vpn-users')">Users</div>
+        <div class="lab-tab" onclick="switchInnerTab(this,'vpn-sessions')">Active Sessions</div>
+        <div class="lab-tab" onclick="switchInnerTab(this,'vpn-terminal')">CLI Config</div>
+      </div>
+      <div class="split-pane">
+        <div class="pane-left">
+          <div class="lab-tab-pane active" id="vpn-dashboard">
+            <div class="metrics-grid" style="margin-bottom:12px">
+              <div class="metric card green"><div class="metric-val">24</div><div class="metric-label">Active Sessions</div></div>
+              <div class="metric card accent"><div class="metric-val">142 Mbps</div><div class="metric-label">Total Bandwidth</div></div>
+              <div class="metric card yellow"><div class="metric-val">47</div><div class="metric-label">Licensed Users</div></div>
+            </div>
+            <div class="card">
+              <div class="card-title">VPN Architecture — OpenVPN Access Server</div>
+              <svg viewBox="0 0 580 260" xmlns="http://www.w3.org/2000/svg" style="width:100%;margin-top:8px">
+                <!-- Remote Users -->
+                <rect x="10" y="40" width="110" height="40" rx="6" fill="#0d2540" stroke="#b39ddb" stroke-width="1.2"/>
+                <text x="65" y="56" text-anchor="middle" fill="#b39ddb" font-size="9" font-family="JetBrains Mono,monospace">Remote Users</text>
+                <text x="65" y="70" text-anchor="middle" fill="#7a9bb8" font-size="9" font-family="JetBrains Mono,monospace">TLS Encrypted</text>
+                <!-- Internet -->
+                <ellipse cx="200" cy="130" rx="50" ry="35" fill="#0a0e1a" stroke="#1e3a5f" stroke-width="1.5" stroke-dasharray="4,3"/>
+                <text x="200" y="127" text-anchor="middle" fill="#3a5a7a" font-size="9" font-family="JetBrains Mono,monospace">🌐 Internet</text>
+                <text x="200" y="141" text-anchor="middle" fill="#3a5a7a" font-size="9" font-family="JetBrains Mono,monospace">(Public)</text>
+                <!-- Encrypted tunnels -->
+                <line x1="120" y1="65" x2="155" y2="110" stroke="#b39ddb" stroke-width="1.5" stroke-dasharray="5,3"/>
+                <!-- OpenVPN Server -->
+                <rect x="280" y="100" width="120" height="60" rx="8" fill="#0d2540" stroke="#00d4ff" stroke-width="1.5"/>
+                <text x="340" y="122" text-anchor="middle" fill="#00d4ff" font-size="10" font-family="JetBrains Mono,monospace" font-weight="700">OpenVPN AS</text>
+                <text x="340" y="137" text-anchor="middle" fill="#7a9bb8" font-size="9" font-family="JetBrains Mono,monospace">vpn.selectquote.com</text>
+                <text x="340" y="150" text-anchor="middle" fill="#00e5a0" font-size="9" font-family="JetBrains Mono,monospace">● Port 443/1194</text>
+                <!-- Line Internet -> VPN -->
+                <line x1="250" y1="125" x2="280" y2="125" stroke="#00d4ff" stroke-width="1.5"/>
+                <!-- AD -->
+                <rect x="430" y="60" width="110" height="40" rx="6" fill="#0d2540" stroke="#ffd166" stroke-width="1.2"/>
+                <text x="485" y="76" text-anchor="middle" fill="#ffd166" font-size="9" font-family="JetBrains Mono,monospace">Active Directory</text>
+                <text x="485" y="90" text-anchor="middle" fill="#7a9bb8" font-size="9" font-family="JetBrains Mono,monospace">LDAP Auth</text>
+                <!-- Corp Network -->
+                <rect x="430" y="140" width="110" height="40" rx="6" fill="#0d2540" stroke="#00e5a0" stroke-width="1.2"/>
+                <text x="485" y="156" text-anchor="middle" fill="#00e5a0" font-size="9" font-family="JetBrains Mono,monospace">Corp Network</text>
+                <text x="485" y="170" text-anchor="middle" fill="#7a9bb8" font-size="9" font-family="JetBrains Mono,monospace">192.168.0.0/16</text>
+                <!-- Lines -->
+                <line x1="400" y1="115" x2="430" y2="80" stroke="#ffd166" stroke-width="1" stroke-dasharray="3,2"/>
+                <line x1="400" y1="130" x2="430" y2="150" stroke="#00e5a0" stroke-width="1.5"/>
+                <text x="415" y="145" fill="#3a5a7a" font-size="8" font-family="JetBrains Mono,monospace">Private</text>
+                <!-- DigiCert cert note -->
+                <rect x="255" y="195" width="170" height="32" rx="6" fill="#1a0d00" stroke="#ffd166" stroke-width="1"/>
+                <text x="340" y="209" text-anchor="middle" fill="#ffd166" font-size="9" font-family="JetBrains Mono,monospace">🔐 DigiCert TLS Cert</text>
+                <text x="340" y="221" text-anchor="middle" fill="#7a9bb8" font-size="9" font-family="JetBrains Mono,monospace">vpn.selectquote.com</text>
+                <line x1="340" y1="160" x2="340" y2="195" stroke="#ffd166" stroke-width="1" stroke-dasharray="3,2"/>
+              </svg>
+            </div>
+          </div>
+          <div class="lab-tab-pane" id="vpn-users">
+            <div style="display:flex;gap:10px;margin-bottom:12px">
+              <button class="btn btn-primary" onclick="addVPNUser()">+ Add VPN User</button>
+              <button class="btn btn-ghost" onclick="syncVPNAD()">↻ Sync from AD</button>
+            </div>
+            <table class="vm-table">
+              <thead><tr><th>Username</th><th>Full Name</th><th>Group</th><th>MFA</th><th>Last Login</th><th>Actions</th></tr></thead>
+              <tbody id="vpn-user-tbody"></tbody>
+            </table>
+          </div>
+          <div class="lab-tab-pane" id="vpn-sessions">
+            <table class="vm-table">
+              <thead><tr><th>Username</th><th>Real IP</th><th>VPN IP</th><th>Connected</th><th>Bytes In</th><th>Bytes Out</th><th>Actions</th></tr></thead>
+              <tbody id="vpn-session-tbody"></tbody>
+            </table>
+          </div>
+          <div class="lab-tab-pane" id="vpn-terminal">
+            <div class="terminal">
+              <div class="term-bar"><div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div><div class="term-title">OpenVPN Admin Shell — vpn01.selectquote.local</div></div>
+              <div class="term-body" id="vpnterm-output">
+                <div class="term-line info">OpenVPN Access Server 2.13 — Admin Shell</div>
+                <div class="term-line info">Connected as: admin@selectquote.local</div>
+                <div class="term-line prompt">Type 'help' for available commands.</div>
+              </div>
+              <div class="term-input-row">
+                <span>openvpn$&gt;</span>
+                <input class="term-input" id="vpnterm-input" placeholder="sacli, openvpn commands..." onkeydown="if(event.key==='Enter')runVPNCmd()"/>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pane-right">
+          <div class="rpanel-header">💡 VPN Guide</div>
+          <div class="rpanel-body">
+            <div class="hint-item tip"><div class="hint-title">💡 Split vs Full Tunnel</div><strong>Split:</strong> Only corporate traffic goes through VPN. Internet browsing goes direct. Faster, less load on VPN server.<br/><br/><strong>Full:</strong> ALL traffic routes through VPN. Higher security, all traffic inspected by corporate firewall.</div>
+            <div class="hint-item"><div class="hint-title">🔗 Integration</div>OpenVPN + DigiCert = TLS server cert<br/>OpenVPN + Active Directory = user auth via LDAP<br/>OpenVPN + MFA = TOTP/Duo second factor</div>
+            <div id="vpn-quiz-area" class="quiz-wrap"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================== AWS LAB ============================== -->
+    <div class="lab-view" id="lab-aws">
+      <div class="lab-header">
+        <div>
+          <div class="lab-title">☁️ AWS Cloud Infrastructure Lab</div>
+          <div class="lab-subtitle">EC2 · S3 · VPC · IAM · CloudWatch · Hybrid Architecture</div>
+        </div>
+        <div class="lab-status">
+          <span class="status-pill online">● us-east-1 Online</span>
+          <span class="status-pill online">● 12 EC2 Running</span>
+        </div>
+      </div>
+      <div class="lab-tabs">
+        <div class="lab-tab active" onclick="switchInnerTab(this,'aws-console')">Console Home</div>
+        <div class="lab-tab" onclick="switchInnerTab(this,'aws-ec2')">EC2</div>
+        <div class="lab-tab" onclick="switchInnerTab(this,'aws-iam')">IAM</div>
+        <div class="lab-tab" onclick="switchInnerTab(this,'aws-cli')">AWS CLI</div>
+      </div>
+      <div class="split-pane">
+        <div class="pane-left">
+          <div class="lab-tab-pane active" id="aws-console">
+            <div class="metrics-grid" style="margin-bottom:12px">
+              <div class="metric card accent"><div class="metric-val">12</div><div class="metric-label">EC2 Instances</div></div>
+              <div class="metric card green"><div class="metric-val">4.7 TB</div><div class="metric-label">S3 Storage</div></div>
+              <div class="metric card yellow"><div class="metric-val">$2,847</div><div class="metric-label">Month-to-Date Cost</div></div>
+            </div>
+            <div class="aws-card">
+              <div class="aws-card-title">☁️ Hybrid Architecture — SelectQuote</div>
+              <div style="font-size:12px;color:var(--muted);line-height:1.8">
+                <div>📍 <strong style="color:var(--text)">On-Premises</strong>: VMware vSphere + Pure Storage + Veeam (Kansas City DC)</div>
+                <div>🔗 <strong style="color:var(--text)">Connectivity</strong>: AWS Direct Connect (1 Gbps dedicated circuit)</div>
+                <div>☁️ <strong style="color:var(--text)">AWS</strong>: EC2 (app workloads), S3 (Veeam offsite backups), RDS (managed DB)</div>
+                <div>🔒 <strong style="color:var(--text)">Security</strong>: IAM roles, VPC private subnets, Security Groups, CloudTrail audit</div>
+              </div>
+            </div>
+            <div class="card" style="margin-top:10px">
+              <div class="card-title">Shared Responsibility Model</div>
+              <div style="display:flex;gap:10px;margin-top:8px;font-size:12px">
+                <div style="flex:1;background:rgba(0,212,255,.06);border:1px solid rgba(0,212,255,.2);border-radius:8px;padding:12px">
+                  <div style="color:var(--accent);font-weight:700;margin-bottom:6px">AWS Responsibility</div>
+                  <div style="color:var(--muted);line-height:1.8">
+                    ✓ Physical hardware<br/>✓ Datacenter facilities<br/>✓ Hypervisor layer<br/>✓ Network infrastructure<br/>✓ Managed service patches
+                  </div>
+                </div>
+                <div style="flex:1;background:rgba(0,229,160,.06);border:1px solid rgba(0,229,160,.2);border-radius:8px;padding:12px">
+                  <div style="color:var(--green);font-weight:700;margin-bottom:6px">SelectQuote Responsibility</div>
+                  <div style="color:var(--muted);line-height:1.8">
+                    ✓ OS patching (EC2)<br/>✓ Application security<br/>✓ IAM policies<br/>✓ Data encryption<br/>✓ Network config (VPC/SGs)
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="lab-tab-pane" id="aws-ec2">
+            <div style="display:flex;gap:10px;margin-bottom:12px">
+              <button class="btn btn-primary" onclick="launchEC2()">+ Launch Instance</button>
+              <select class="form-select" style="max-width:200px" id="ec2-region"><option>us-east-1 (N. Virginia)</option><option>us-west-2 (Oregon)</option></select>
+            </div>
+            <table class="vm-table">
+              <thead><tr><th>Instance ID</th><th>Name</th><th>Type</th><th>State</th><th>Public IP</th><th>Actions</th></tr></thead>
+              <tbody id="ec2-tbody"></tbody>
+            </table>
+          </div>
+          <div class="lab-tab-pane" id="aws-iam">
+            <div class="card" style="margin-bottom:12px">
+              <div class="card-title">IAM — Identity &amp; Access Management</div>
+              <div class="card-body">Principle of Least Privilege: grant only the permissions needed. Every IAM action is logged by CloudTrail.</div>
+            </div>
+            <div class="step-list">
+              <div class="step"><div class="step-num active">1</div><div class="step-content">
+                <div class="step-title">Create IAM User for Veeam Backup</div>
+                <div class="step-desc">Veeam needs an IAM user with only S3 permissions to write backups to the offsite bucket. No admin access.</div>
+                <div class="step-cmd" onclick="runIAMStep(1)"><code>aws iam create-user --user-name veeam-backup-agent</code><span class="run-btn">▶ Run</span></div>
+              </div></div>
+              <div class="step"><div class="step-num todo">2</div><div class="step-content">
+                <div class="step-title">Attach S3 Bucket Policy (Least Privilege)</div>
+                <div class="step-desc">Allow only PutObject, GetObject, ListBucket on the specific backup bucket. Deny all other services.</div>
+                <div class="step-cmd" onclick="runIAMStep(2)"><code>aws iam attach-user-policy --user-name veeam-backup-agent --policy-arn arn:aws:iam::ACCOUNT:policy/VeeamS3BackupPolicy</code><span class="run-btn">▶ Run</span></div>
+              </div></div>
+              <div class="step"><div class="step-num todo">3</div><div class="step-content">
+                <div class="step-title">Enable S3 Object Lock (Immutability)</div>
+                <div class="step-desc">Object Lock in COMPLIANCE mode prevents even AWS root from deleting objects during the retention period. Ransomware-proof.</div>
+                <div class="step-cmd" onclick="runIAMStep(3)"><code>aws s3api put-object-lock-configuration --bucket sq-veeam-backups --object-lock-configuration '{"ObjectLockEnabled":"Enabled","Rule":{"DefaultRetention":{"Mode":"COMPLIANCE","Days":30}}}'</code><span class="run-btn">▶ Run</span></div>
+              </div></div>
+            </div>
+            <div class="terminal" style="margin-top:12px">
+              <div class="term-bar"><div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div><div class="term-title">IAM Output</div></div>
+              <div class="term-body" id="iam-term-output"><div class="term-line prompt">Click ▶ Run on any step.</div></div>
+            </div>
+          </div>
+          <div class="lab-tab-pane" id="aws-cli">
+            <div class="terminal">
+              <div class="term-bar"><div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div><div class="term-title">AWS CLI v2 — Profile: selectquote-infra</div></div>
+              <div class="term-body" id="awsterm-output">
+                <div class="term-line info">AWS CLI v2.15 — Region: us-east-1</div>
+                <div class="term-line info">Account: 123456789012 | Profile: selectquote-infra</div>
+                <div class="term-line prompt">Type 'help' for available commands. Try: aws ec2 describe-instances</div>
+              </div>
+              <div class="term-input-row">
+                <span>aws$&gt;</span>
+                <input class="term-input" id="awsterm-input" placeholder="aws ec2, s3, iam, cloudwatch..." onkeydown="if(event.key==='Enter')runAWSCmd()"/>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pane-right">
+          <div class="rpanel-header">💡 AWS Guide</div>
+          <div class="rpanel-body">
+            <div class="hint-item tip"><div class="hint-title">💡 EC2 vs VMware VM</div>EC2 instances are like VMware VMs — choose OS, CPU, RAM. Key difference: EC2 scales in minutes, is billed per-hour, and can be spot/reserved for cost savings.</div>
+            <div class="hint-item"><div class="hint-title">🔑 IAM Best Practices</div>Never use root account for daily work · Enable MFA on all users · Rotate access keys every 90 days · Use IAM roles for EC2 (no stored keys)</div>
+            <div class="hint-item warn"><div class="hint-title">⚠ S3 Object Lock</div>Once set to COMPLIANCE mode, nobody — not even AWS — can delete objects before retention expires. Perfect for backup immutability.</div>
+            <div id="aws-quiz-area" class="quiz-wrap"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================== DEVOPS LAB ============================== -->
+    <div class="lab-view" id="lab-devops">
+      <div class="lab-header">
+        <div>
+          <div class="lab-title">⚙️ DevOps &amp; Automation Lab</div>
+          <div class="lab-subtitle">PowerShell · Ansible · CI/CD · Scripting · Infrastructure as Code</div>
+        </div>
+        <div class="lab-status">
+          <span class="status-pill online">● Pipeline Running</span>
+          <span class="status-pill online">● Ansible Ready</span>
+        </div>
+      </div>
+      <div class="lab-tabs">
+        <div class="lab-tab active" onclick="switchInnerTab(this,'devops-ps')">PowerShell</div>
+        <div class="lab-tab" onclick="switchInnerTab(this,'devops-ansible')">Ansible</div>
+        <div class="lab-tab" onclick="switchInnerTab(this,'devops-pipeline')">CI/CD Pipeline</div>
+        <div class="lab-tab" onclick="switchInnerTab(this,'devops-scenarios')">Scenarios</div>
+      </div>
+      <div class="split-pane">
+        <div class="pane-left">
+          <div class="lab-tab-pane active" id="devops-ps">
+            <div class="card" style="margin-bottom:10px">
+              <div class="card-title">PowerShell Automation Practice</div>
+              <div class="card-body">Practice real automation scripts used in Windows Server environments. SelectQuote's infrastructure runs on Windows — PowerShell is essential.</div>
+            </div>
+            <div class="card" style="margin-bottom:10px">
+              <div class="card-title">Script Library</div>
+              <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px" id="ps-scripts"></div>
+            </div>
+            <div class="terminal">
+              <div class="term-bar"><div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div><div class="term-title">PowerShell 7.4 — Automation Terminal</div></div>
+              <div class="term-body" id="psterm-output2">
+                <div class="term-line info">PowerShell 7.4 on Windows Server 2022</div>
+                <div class="term-line prompt">Try: Get-ADUser, New-ADUser, Get-Service, or click a script above</div>
+              </div>
+              <div class="term-input-row">
+                <span>PS C:\Scripts&gt;</span>
+                <input class="term-input" id="psterm-input2" placeholder="PowerShell command..." onkeydown="if(event.key==='Enter')runPS2Cmd()"/>
+              </div>
+            </div>
+          </div>
+          <div class="lab-tab-pane" id="devops-ansible">
+            <div class="card" style="margin-bottom:10px">
+              <div class="card-title">Ansible Playbook Runner</div>
+              <div class="card-body">Ansible uses YAML playbooks to configure servers. Agentless — connects via SSH/WinRM. No software on managed hosts required.</div>
+            </div>
+            <div class="card" style="margin-bottom:10px">
+              <div class="card-title">Sample Playbooks</div>
+              <div id="ansible-pb-list" style="display:flex;flex-direction:column;gap:6px;margin-top:8px"></div>
+            </div>
+            <div class="terminal">
+              <div class="term-bar"><div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div><div class="term-title">Ansible Control Node</div></div>
+              <div class="term-body" id="ansible-output">
+                <div class="term-line info">Ansible 2.16 — Control Node: devops01.selectquote.local</div>
+                <div class="term-line info">Inventory: 12 hosts (8 Windows, 4 Linux)</div>
+                <div class="term-line prompt">Click a playbook above or type 'ansible-playbook -i inventory ...'</div>
+              </div>
+              <div class="term-input-row">
+                <span>ansible$&gt;</span>
+                <input class="term-input" id="ansible-input" placeholder="ansible-playbook ..." onkeydown="if(event.key==='Enter')runAnsibleCmd()"/>
+              </div>
+            </div>
+          </div>
+          <div class="lab-tab-pane" id="devops-pipeline">
+            <div class="card" style="margin-bottom:12px">
+              <div class="card-title">CI/CD Pipeline — SelectQuote Insurance Portal</div>
+              <div class="card-body">Visualizes the automated pipeline from code commit to production deployment. Each stage runs automatically.</div>
+            </div>
+            <div id="pipeline-viz" style="display:flex;align-items:center;gap:0;overflow-x:auto;padding:20px 0"></div>
+            <div class="card" style="margin-top:12px">
+              <div class="card-title">Pipeline Run Log</div>
+              <div id="pipeline-log" style="font-family:var(--font-mono);font-size:11px;color:var(--muted);line-height:1.8;margin-top:6px"></div>
+            </div>
+            <button class="btn btn-primary" style="margin-top:10px" onclick="triggerPipeline()">▶ Trigger Pipeline Run</button>
+          </div>
+          <div class="lab-tab-pane" id="devops-scenarios">
+            <div class="card" style="margin-bottom:10px">
+              <div class="card-title">Real-World Automation Scenarios</div>
+              <div class="card-body">These are actual tasks an IT Infrastructure intern at SelectQuote might be asked to automate.</div>
+            </div>
+            <div id="scenario-list" style="display:flex;flex-direction:column;gap:10px"></div>
+          </div>
+        </div>
+        <div class="pane-right">
+          <div class="rpanel-header">💡 DevOps Guide</div>
+          <div class="rpanel-body">
+            <div class="hint-item tip"><div class="hint-title">💡 Why Automate?</div>SelectQuote specifically says: "identify repetitive tasks and build solutions." Every manual process you eliminate = business value. That's DevOps.</div>
+            <div class="hint-item"><div class="hint-title">🛠 IaC Principle</div>Infrastructure as Code: define servers, networks, configs in files. Version-controlled (Git). Repeatable. No more snowflake servers configured differently by hand.</div>
+            <div class="hint-item warn"><div class="hint-title">⚠ Test Before Production</div>Always test scripts/playbooks in a dev/staging environment first. One wrong command can affect hundreds of servers simultaneously.</div>
+            <div id="devops-quiz-area" class="quiz-wrap"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- NOTIFICATION STACK -->
+<div id="notif-stack"></div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────────────
+let xp=0, level=1, currentLab='vmware';
+const completedTasks={};
+const labXP={vmware:0,purestorage:0,veeam:0,digicert:0,openvpn:0,aws:0,devops:0};
+
+// ── CLOCK ──────────────────────────────────────────────────────────────────
+function updateClock(){
+  const now=new Date();
+  document.getElementById('clock-display').textContent=now.toLocaleTimeString('en-US',{hour12:false});
+}
+setInterval(updateClock,1000); updateClock();
+
+// ── XP SYSTEM ─────────────────────────────────────────────────────────────
+function addXP(pts,reason){
+  xp+=pts;
+  const lvl=Math.floor(xp/100)+1;
+  if(lvl>level){level=lvl;notify('🎉 Level Up! You are now Level '+level,'success');}
+  document.getElementById('xp-badge').textContent='⚡ XP: '+xp;
+  document.getElementById('level-badge').textContent='Lvl '+level;
+  if(reason) notify('+'+pts+' XP — '+reason,'info');
+}
+
+// ── NOTIFICATIONS ──────────────────────────────────────────────────────────
+function notify(msg,type='info',duration=3500){
+  const s=document.getElementById('notif-stack');
+  const n=document.createElement('div');
+  const icons={success:'✓',error:'✕',info:'ℹ',warn:'⚠'};
+  n.className='notif '+type;
+  n.innerHTML=(icons[type]||'•')+' '+msg;
+  s.appendChild(n);
+  setTimeout(()=>n.remove(),duration);
+}
+
+// ── LAB SWITCHING ──────────────────────────────────────────────────────────
+function switchLab(id){
+  currentLab=id;
+  document.querySelectorAll('.lab-view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('lab-'+id).classList.add('active');
+  document.querySelectorAll('[id^="tab-"]').forEach(t=>t.classList.remove('active'));
+  const tab=document.getElementById('tab-'+id);
+  if(tab) tab.classList.add('active');
+}
+
+function setSideNav(el,section){
+  document.querySelectorAll('[data-lab-nav]').forEach(e=>e.classList.remove('active'));
+  el.classList.add('active');
+}
+function setSideNavReset(){
+  document.querySelectorAll('[data-lab-nav]').forEach(e=>e.classList.remove('active'));
+  document.querySelector('[data-lab-nav]').classList.add('active');
+}
+
+// ── INNER TABS ─────────────────────────────────────────────────────────────
+function switchInnerTab(el,paneId){
+  const parent=el.closest('.lab-view');
+  parent.querySelectorAll('.lab-tab').forEach(t=>t.classList.remove('active'));
+  parent.querySelectorAll('.lab-tab-pane').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  const pane=document.getElementById(paneId);
+  if(pane) pane.classList.add('active');
+}
+
+// ── TERMINAL HELPER ────────────────────────────────────────────────────────
+function termWrite(outputId, lines){
+  const el=document.getElementById(outputId);
+  if(!el) return;
+  lines.forEach(([cls,text])=>{
+    const d=document.createElement('div');
+    d.className='term-line '+cls;
+    d.textContent=text;
+    el.appendChild(d);
+  });
+  el.scrollTop=el.scrollHeight;
+}
+function termClear(id){const el=document.getElementById(id);if(el)el.innerHTML='';}
+async function termDelay(ms){return new Promise(r=>setTimeout(r,ms));}
+async function termAnimateLines(outputId,lines,delay=180){
+  for(const line of lines){
+    termWrite(outputId,[line]);
+    await termDelay(delay);
+  }
+}
+
+// ── VM DATA ────────────────────────────────────────────────────────────────
+const VMS=[
+  {name:'SQ-WEB-01',os:'Windows Server 2022',cpu:4,ram:8,state:'on',host:'ESXi-01'},
+  {name:'SQ-APP-01',os:'Windows Server 2022',cpu:8,ram:16,state:'on',host:'ESXi-01'},
+  {name:'SQ-DB-01',os:'Windows Server 2019',cpu:16,ram:64,state:'on',host:'ESXi-01'},
+  {name:'SQ-AD-01',os:'Windows Server 2022',cpu:4,ram:8,state:'off',host:'ESXi-02'},
+  {name:'SQ-VPN-01',os:'Ubuntu 22.04',cpu:2,ram:4,state:'on',host:'ESXi-02'},
+  {name:'SQ-MON-01',os:'Ubuntu 22.04',cpu:4,ram:8,state:'on',host:'ESXi-01'},
+  {name:'SQ-DEV-01',os:'Ubuntu 22.04',cpu:8,ram:32,state:'off',host:'ESXi-02'},
+  {name:'SQ-BACKUP-01',os:'Windows Server 2022',cpu:8,ram:16,state:'off',host:'ESXi-02'},
+];
+
+function renderVMs(){
+  const tbody=document.getElementById('vm-tbody');
+  if(!tbody) return;
+  tbody.innerHTML='';
+  VMS.forEach((vm,i)=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${vm.name}</td><td>${vm.os}</td><td>${vm.cpu}</td><td>${vm.ram}</td>
+    <td><span class="vm-state ${vm.state}">${vm.state==='on'?'● Powered On':'● Powered Off'}</span></td>
+    <td style="font-family:var(--font-mono);font-size:11px;color:var(--muted)">${vm.host}</td>
+    <td>
+      <button class="vm-action pow" onclick="toggleVM(${i})">${vm.state==='on'?'Power Off':'Power On'}</button>
+      <button class="vm-action snap" onclick="quickSnapshot('${vm.name}')">Snapshot</button>
+      <button class="vm-action" onclick="editVM(${i})">Edit</button>
+    </td>`;
+    tbody.appendChild(tr);
+  });
+}
+function toggleVM(i){
+  const vm=VMS[i];
+  const wasOn=vm.state==='on';
+  vm.state=wasOn?'off':'on';
+  renderVMs();
+  updateVMMetrics();
+  notify((wasOn?'🔴 Powered off ':'🟢 Powered on ')+vm.name, wasOn?'warn':'success');
+  addXP(10,'VM power operation: '+vm.name);
+}
+function quickSnapshot(name){notify('📸 Snapshot queued for '+name,'info');addXP(15,'Created snapshot: '+name);}
+function editVM(i){notify('Edit VM dialog would open for '+VMS[i].name,'info');}
+function updateVMMetrics(){
+  const on=VMS.filter(v=>v.state==='on').length;
+  const off=VMS.filter(v=>v.state==='off').length;
+  document.getElementById('vm-total').textContent=VMS.length;
+  document.getElementById('vm-on').textContent=on;
+  document.getElementById('vm-off').textContent=off;
+}
+
+// ── WIZARD ─────────────────────────────────────────────────────────────────
+let wzStep=1;
+function wizardNext(){
+  const pane=document.getElementById('wz-pane-'+wzStep);
+  if(pane) pane.style.display='none';
+  if(wzStep===5){deployVM();return;}
+  document.getElementById('wz-'+wzStep).className='wizard-step done';
+  wzStep++;
+  document.getElementById('wz-'+wzStep).className='wizard-step active';
+  const next=document.getElementById('wz-pane-'+wzStep);
+  if(next) next.style.display='block';
+  document.getElementById('wz-back').style.display='block';
+  if(wzStep===5) buildReview();
+  if(wzStep===5) document.getElementById('wz-next').textContent='🚀 Deploy VM';
+}
+function wizardBack(){
+  if(wzStep===1) return;
+  const pane=document.getElementById('wz-pane-'+wzStep);
+  if(pane) pane.style.display='none';
+  document.getElementById('wz-'+wzStep).className='wizard-step todo';
+  wzStep--;
+  document.getElementById('wz-'+wzStep).className='wizard-step active';
+  const prev=document.getElementById('wz-pane-'+wzStep);
+  if(prev) prev.style.display='block';
+  if(wzStep===1) document.getElementById('wz-back').style.display='none';
+  document.getElementById('wz-next').textContent='Next →';
+}
+function buildReview(){
+  const name=document.getElementById('vm-name-input').value||'SQ-NEW-01';
+  const os=document.getElementById('vm-os-input').value;
+  const cpu=document.getElementById('vm-cpu').value;
+  const ram=document.getElementById('vm-ram').value;
+  const disk=document.getElementById('vm-disk').value;
+  document.getElementById('review-card').innerHTML=
+    `<div style="color:var(--text)">VM Deployment Summary</div><br/>`+
+    `Name: <span style="color:var(--accent)">${name}</span><br/>`+
+    `OS: <span style="color:var(--text)">${os}</span><br/>`+
+    `vCPU: <span style="color:var(--green)">${cpu} cores</span><br/>`+
+    `Memory: <span style="color:var(--green)">${ram} GB RAM</span><br/>`+
+    `Disk: <span style="color:var(--yellow)">${disk} GB (Thin)</span><br/>`+
+    `Datastore: <span style="color:var(--text)">Pure-FlashArray-DS01</span><br/>`+
+    `Network: <span style="color:var(--text)">VLAN-10-Production</span>`;
+}
+async function deployVM(){
+  const name=document.getElementById('vm-name-input').value||'SQ-NEW-01';
+  notify('🚀 Deploying '+name+' from template...','info');
+  await termDelay(800);
+  VMS.push({name,os:document.getElementById('vm-os-input').value,cpu:+document.getElementById('vm-cpu').value,ram:+document.getElementById('vm-ram').value,state:'on',host:'ESXi-01'});
+  renderVMs(); updateVMMetrics();
+  // Reset wizard
+  wzStep=1;
+  for(let i=1;i<=5;i++){document.getElementById('wz-'+i).className=i===1?'wizard-step active':'wizard-step todo'; const p=document.getElementById('wz-pane-'+i); if(p) p.style.display=i===1?'block':'none';}
+  document.getElementById('wz-back').style.display='none';
+  document.getElementById('wz-next').textContent='Next →';
+  notify('✅ '+name+' deployed successfully!','success');
+  addXP(40,'Deployed new VM: '+name);
+}
+
+// ── vMOTION ────────────────────────────────────────────────────────────────
+async function doVMotion(){
+  const vm=document.getElementById('vmotion-vm').value;
+  const logDiv=document.getElementById('vmotion-log');
+  const logBody=document.getElementById('vmotion-log-body');
+  const pbar=document.getElementById('vmotion-pbar');
+  const status=document.getElementById('vmotion-status');
+  logDiv.style.display='block'; logBody.innerHTML='';
+  const steps=[
+    ['info','[10:42:01] Initiating vMotion for '+vm],
+    ['out','[10:42:02] Validating destination host ESXi-02 compatibility'],
+    ['out','[10:42:02] Checking vMotion network (vmk1: 10Gbps)'],
+    ['success','[10:42:03] Compatibility check passed'],
+    ['out','[10:42:03] Copying VM memory pages to ESXi-02 (iterative pre-copy)'],
+    ['out','[10:42:08] Pre-copy complete. Stun VM for final memory delta...'],
+    ['warn','[10:42:08] VM stunned for 312ms (below 500ms threshold) ✓'],
+    ['out','[10:42:09] Resuming VM on ESXi-02'],
+    ['success','[10:42:09] vMotion complete! '+vm+' now running on ESXi-02'],
+    ['info','[10:42:09] Total migration time: 6.2 seconds | VM downtime: 312ms'],
+  ];
+  const pcts=[5,15,25,40,55,70,78,88,95,100];
+  for(let i=0;i<steps.length;i++){
+    await termDelay(400);
+    const d=document.createElement('div');d.className='term-line '+steps[i][0];d.textContent=steps[i][1];logBody.appendChild(d);logBody.scrollTop=logBody.scrollHeight;
+    pbar.style.width=pcts[i]+'%';
+    status.textContent=pcts[i]+'% complete...';
+  }
+  status.textContent='✅ vMotion Complete';
+  // update VM host
+  const vmObj=VMS.find(v=>v.name===vm);
+  if(vmObj) vmObj.host='ESXi-02';
+  renderVMs();
+  addXP(30,'Successfully performed vMotion: '+vm);
+  notify('✅ '+vm+' migrated to ESXi-02 with 312ms downtime','success');
+}
+
+// ── SNAPSHOT ───────────────────────────────────────────────────────────────
+async function doSnapshot(){
+  const vm=document.getElementById('snap-vm').value;
+  const name=document.getElementById('snap-name').value||('Snapshot-'+new Date().toISOString().slice(0,10));
+  notify('📸 Creating snapshot "'+name+'" on '+vm,'info');
+  await termDelay(1200);
+  const tree=document.getElementById('snap-tree');
+  const d=document.createElement('div');d.style.color='var(--green)';
+  d.innerHTML=`  └─ ${name} — <span style="color:var(--muted)">${new Date().toLocaleString()} | 0.1 GB</span> <button class="vm-action snap" onclick="doRevert()">Revert</button>`;
+  tree.appendChild(d);
+  addXP(20,'Created snapshot: '+name);
+  notify('✅ Snapshot created successfully','success');
+}
+function doRevert(){notify('↩️ Revert to snapshot initiated (confirm in prod before doing this!)','warn');}
+
+// ── TOPOLOGY CLICK ─────────────────────────────────────────────────────────
+const topoDetails={
+  vcenter:{title:'vCenter Server Appliance (VCSA)',body:'IP: 10.0.0.5 | Version: vSphere 8.0.2\nManages 2 ESXi hosts, 8 VMs, 1 cluster.\nServices: vSphere HA, DRS, vMotion, vSAN.\nAdmin URL: https://10.0.0.5/ui'},
+  esxi01:{title:'ESXi-01 — Primary Compute Host',body:'IP: 10.0.0.10 | Version: ESXi 8.0.2\nCPU: 2x Intel Xeon Gold 6342 (48 cores)\nRAM: 384 GB DDR4\nRunning: SQ-WEB-01, SQ-APP-01, SQ-DB-01, SQ-MON-01\nCPU: 34% | RAM: 61%'},
+  esxi02:{title:'ESXi-02 — Secondary Compute Host ⚠',body:'IP: 10.0.0.11 | Version: ESXi 8.0.2\nCPU: 2x Intel Xeon Gold 6342 (48 cores)\nRAM: 384 GB DDR4\nRunning: SQ-VPN-01 (+ 2 off)\nCPU: 87% ⚠ HIGH | RAM: 44%\nRecommendation: vMotion workloads from ESXi-01'},
+  pure:{title:'Pure Storage FlashArray FA-HQ-01',body:'IP: 10.0.0.50 | Purity OS: 6.5.2\nUsable: 52.4 TB | Used: 28.1 TB\nData Reduction: 5.8:1\nRead Latency: 0.18ms\nConnected hosts: ESXi-01, ESXi-02\nReplicating to: FA-DR-01 (async, 15-min RPO)'},
+};
+function topoClick(node){
+  const d=topoDetails[node];
+  if(!d) return;
+  document.getElementById('topo-detail-title').textContent=d.title;
+  document.getElementById('topo-detail-body').style.whiteSpace='pre-line';
+  document.getElementById('topo-detail-body').textContent=d.body;
+  addXP(5,'Explored topology: '+node);
+}
+
+// ── PURE STORAGE ───────────────────────────────────────────────────────────
+const PSVols=[
+  {name:'vol-vmware-ds01',size:'20 TB',host:'ESXi-01+02',iops:'82,140',dr:'6.1:1'},
+  {name:'vol-vmware-ds02',size:'15 TB',host:'ESXi-01+02',iops:'44,320',dr:'5.4:1'},
+  {name:'vol-db-prod01',size:'8 TB',host:'SQ-DB-01',iops:'14,200',dr:'3.2:1'},
+  {name:'vol-veeam-repo01',size:'6 TB',host:'SQ-BACKUP-01',iops:'4,881',dr:'7.8:1'},
+  {name:'vol-dev-scratch01',size:'2 TB',host:'SQ-DEV-01',iops:'1,240',dr:'4.0:1'},
+];
+const PSSnaps=[];
+function renderPSVols(){
+  const tbody=document.getElementById('ps-vol-tbody');
+  if(!tbody) return;
+  tbody.innerHTML='';
+  PSVols.forEach(v=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="font-family:var(--font-mono)">${v.name}</td><td>${v.size}</td><td style="font-size:11px;color:var(--muted)">${v.host}</td><td style="color:var(--green)">${v.iops}</td><td style="color:var(--accent)">${v.dr}</td>
+    <td><button class="vm-action snap" onclick="snapPSVol('${v.name}')">Snapshot</button><button class="vm-action" onclick="notify('Volume details for ${v.name}','info')">Details</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+function snapPSVol(name){doPureSnapshotFor(name);}
+function createPSVolume(){
+  const name='vol-new-'+Date.now().toString().slice(-4);
+  PSVols.push({name,size:'1 TB',host:'Unconnected',iops:'0',dr:'1.0:1'});
+  renderPSVols();addXP(20,'Created Pure Storage volume: '+name);notify('✅ Volume '+name+' created','success');
+}
+function renderPSSnaps(){
+  const tbody=document.getElementById('ps-snap-tbody');
+  if(!tbody) return;
+  tbody.innerHTML='';
+  PSSnaps.forEach(s=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="font-family:var(--font-mono)">${s.name}</td><td>${s.vol}</td><td style="color:var(--muted)">${s.time}</td><td style="color:var(--green)">${s.delta}</td>
+    <td><button class="vm-action snap" onclick="notify('Restoring from '+${JSON.stringify(s.name)},'info')">Restore</button><button class="vm-action" style="color:var(--red)" onclick="deletePSSnap('${s.name}')">Delete</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+function doPureSnapshot(){
+  const vol=document.getElementById('ps-snap-vol').value;
+  doPureSnapshotFor(vol);
+}
+function doPureSnapshotFor(vol){
+  const snap={name:vol+'.'+new Date().toISOString().slice(0,19).replace(/[T:]/g,'-'),vol,time:new Date().toLocaleString(),delta:'0.0 GB'};
+  PSSnaps.unshift(snap);renderPSSnaps();
+  addXP(15,'Created Pure snapshot');notify('📸 Snapshot created: '+snap.name,'success');
+}
+function deletePSSnap(name){
+  const i=PSSnaps.findIndex(s=>s.name===name);if(i>=0)PSSnaps.splice(i,1);renderPSSnaps();notify('🗑 Snapshot deleted','warn');
+}
+async function doReplication(){
+  document.getElementById('repl-status').textContent='Initiating replication...';
+  await termDelay(600);document.getElementById('repl-status').textContent='Transferring changed blocks to FA-DR-01...';
+  await termDelay(2000);document.getElementById('repl-status').textContent='✅ Replication complete. RPO: 0 min (current)';
+  addXP(25,'Triggered manual replication');notify('✅ Replication to FA-DR-01 complete','success');
+}
+
+// ── PURE CLI ───────────────────────────────────────────────────────────────
+const psCmds={
+  'help':['info','Available: purevol list | purevol create | purearray info | puresnapshot list | purereplication list'],
+  'purevol list':['out',PSVols.map(v=>`${v.name.padEnd(25)} ${v.size.padEnd(8)} ${v.host}`).join('\n')],
+  'purearray info':['success','Array: FA-HQ-01 | Purity: 6.5.2 | Capacity: 52.4TB | Data Reduction: 5.8:1 | Read Latency: 0.18ms'],
+  'puresnapshot list':()=>['out',PSSnaps.length?PSSnaps.map(s=>s.name).join('\n'):'No snapshots yet. Run: puresnapshot create vol-vmware-ds01'],
+  'purereplication list':['success','Protection Group: sq-pg-01 | Source: FA-HQ-01 | Target: FA-DR-01 | Schedule: Every 15 min | Status: Active'],
+};
+function runPSCmd(){
+  const input=document.getElementById('psterm-input');
+  const cmd=input.value.trim(); if(!cmd) return;
+  input.value='';
+  termWrite('psterm-output',[['cmd',cmd]]);
+  const r=typeof psCmds[cmd]==='function'?psCmds[cmd]():psCmds[cmd];
+  if(r){const lines=r[1].split('\n');lines.forEach(l=>termWrite('psterm-output',[[r[0],l]]));}
+  else{termWrite('psterm-output',[['error','Command not found: '+cmd+'. Type help.']]);}
+  addXP(8,'Ran Pure CLI command');
+}
+
+// ── VEEAM ──────────────────────────────────────────────────────────────────
+const VeeamJobs=[
+  {name:'Daily-VMware-Full',type:'VMware',vms:8,schedule:'Daily 10PM',result:'Success',next:'Tonight 10PM'},
+  {name:'Incremental-Critical-VMs',type:'VMware',vms:3,schedule:'Every 4hr',result:'Success',next:'2hr 14min'},
+  {name:'SQ-DB-01-Appaware',type:'VMware',vms:1,schedule:'Daily 11PM',result:'Success',next:'Tonight 11PM'},
+  {name:'AD-Replication-Job',type:'VMware',vms:2,schedule:'Daily 11:30PM',result:'Warning',next:'Tonight 11:30PM'},
+  {name:'Offsite-S3-Copy',type:'Backup Copy',vms:8,schedule:'After daily job',result:'Success',next:'After backup'},
+];
+function renderVeeamJobs(){
+  const tbody=document.getElementById('veeam-job-tbody');if(!tbody)return;
+  tbody.innerHTML='';
+  VeeamJobs.forEach((j,i)=>{
+    const cls=j.result==='Success'?'on':j.result==='Warning'?'suspended':'off';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="font-weight:600">${j.name}</td><td>${j.type}</td><td>${j.vms}</td><td style="font-size:11px;color:var(--muted)">${j.schedule}</td>
+    <td><span class="vm-state ${cls}">${j.result}</span></td><td style="font-size:11px;color:var(--muted)">${j.next}</td>
+    <td><button class="vm-action pow" onclick="runVeeamJobNow(${i})">▶ Run</button><button class="vm-action snap" onclick="notify('Editing job '+${JSON.stringify(j.name)},'info')">Edit</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+async function runVeeamJobNow(i){
+  const job=VeeamJobs[i];
+  const log=document.getElementById('veeam-job-log');log.innerHTML='';
+  const lines=[
+    ['info','['+new Date().toLocaleTimeString()+'] Starting: '+job.name],
+    ['out','Processing VMs with Changed Block Tracking (CBT)...'],
+    ['out','Creating Pure Storage array snapshot for backup offload...'],
+    ['success','Array snapshot created: sq-snap-'+Date.now().toString().slice(-6)],
+    ['out','Transferring changed blocks to backup repository...'],
+    ['out','Verifying backup integrity (CRC check)...'],
+    ['success','Backup job completed successfully.'],
+    ['info','Duration: 4m 32s | Processed: '+job.vms+' VMs | Data: 12.4 GB (CBT incremental)'],
+  ];
+  for(const l of lines){await termDelay(350);const d=document.createElement('div');d.className='term-line '+l[0];d.textContent=l[1];log.appendChild(d);log.scrollTop=log.scrollHeight;}
+  job.result='Success';renderVeeamJobs();
+  addXP(25,'Ran Veeam backup job: '+job.name);notify('✅ '+job.name+' completed successfully','success');
+}
+function createVeeamJob(){notify('New Job wizard: define VMs, schedule, retention, and repository','info');}
+function runAllJobs(){VeeamJobs.forEach((_,i)=>setTimeout(()=>runVeeamJobNow(i),i*500));}
+
+async function doRestore(){
+  const vm=document.getElementById('restore-vm').value;
+  const mode=document.getElementById('restore-mode').value;
+  document.getElementById('restore-progress').style.display='block';
+  const log=document.getElementById('restore-log');log.innerHTML='';
+  const pbar=document.getElementById('restore-pbar');
+  const lines=[
+    ['info','['+new Date().toLocaleTimeString()+'] Starting: '+mode],
+    ['out','Locating backup file in repository...'],
+    ['success','Backup file found: '+vm+' (12.4 GB)'],
+    ['out','Mounting backup via Veeam vPower NFS...'],
+    ['success','NFS datastore published: nfs://veeam01/vPower_mounts/'+vm],
+    ['out','Registering VM in vCenter inventory...'],
+    ['success','VM registered. Powering on from backup...'],
+    ['success','✅ VM is LIVE! Restore time: 48 seconds'],
+    ['info','Next: Storage vMotion to production datastore when ready'],
+  ];
+  const pcts=[5,15,30,45,60,75,88,95,100];
+  for(let i=0;i<lines.length;i++){
+    await termDelay(400);const d=document.createElement('div');d.className='term-line '+lines[i][0];d.textContent=lines[i][1];log.appendChild(d);log.scrollTop=log.scrollHeight;
+    pbar.style.width=pcts[i]+'%';
+  }
+  addXP(35,'Performed Instant VM Recovery');notify('✅ Instant Recovery complete — VM live in 48 seconds!','success');
+}
+
+async function doSureBackup(){
+  document.getElementById('surebackup-log').style.display='block';
+  const log=document.getElementById('sb-log-body');log.innerHTML='';
+  const pbar=document.getElementById('sb-pbar');
+  const lines=[
+    ['info','Starting SureBackup Job: Verify-Critical-VMs'],
+    ['out','Deploying Virtual Lab appliance (vLab-01)...'],
+    ['success','Virtual Lab online. Isolated network: 172.31.0.0/24'],
+    ['out','[1/3] Starting SQ-AD-01 from backup... (Domain Controller role)'],
+    ['success','SQ-AD-01: Heartbeat ✓ | Ping ✓ | DNS resolve ✓ | LDAP port 389 ✓'],
+    ['out','[2/3] Starting SQ-APP-01 from backup...'],
+    ['success','SQ-APP-01: Heartbeat ✓ | Ping ✓ | Port 8080 ✓'],
+    ['out','[3/3] Starting SQ-WEB-01 from backup...'],
+    ['success','SQ-WEB-01: Heartbeat ✓ | Ping ✓ | Port 443 ✓ | HTTP 200 ✓'],
+    ['success','✅ SureBackup Job PASSED (3/3 VMs verified)'],
+    ['info','Powering down virtual lab. All backup files are recoverable.'],
+  ];
+  const pcts=[5,15,25,38,52,62,72,82,90,96,100];
+  for(let i=0;i<lines.length;i++){
+    await termDelay(500);const d=document.createElement('div');d.className='term-line '+lines[i][0];d.textContent=lines[i][1];log.appendChild(d);log.scrollTop=log.scrollHeight;
+    pbar.style.width=pcts[i]+'%';
+  }
+  addXP(40,'Ran SureBackup verification — all VMs verified');notify('✅ SureBackup PASSED — all 3 VMs verified recoverable','success');
+}
+
+// ── VEEAM CMD ──────────────────────────────────────────────────────────────
+const veeamCmds={
+  'help':['info','Get-VBRJob | Start-VBRJob | Get-VBRRestorePoint | Start-VBRInstantRecovery | Get-VBRRepository'],
+  'Get-VBRJob':['out',VeeamJobs.map(j=>`${j.name.padEnd(35)} ${j.result.padEnd(10)} Next: ${j.next}`).join('\n')],
+  'Get-VBRRepository':['success','Name: Local-NAS | Capacity: 12.4TB | Free: 8.2TB\nName: AWS-S3-Immutable | Immutable: Yes | Retention: 30d\nName: AWS-Glacier-Archive | Tier: Archive | Retention: 365d'],
+  'Get-VBRBackupSession':['out','Last 3 sessions: Daily-VMware-Full [Success] | Incremental [Success] | AD-Replication [Warning]'],
+};
+function runVeeamCmd(){
+  const input=document.getElementById('veeamterm-input');
+  const cmd=input.value.trim();if(!cmd)return;input.value='';
+  termWrite('veeamterm-output',[['cmd',cmd]]);
+  const r=veeamCmds[cmd];
+  if(r){r[1].split('\n').forEach(l=>termWrite('veeamterm-output',[[r[0],l]]));}
+  else if(cmd.startsWith('Start-VBRJob')){
+    termWrite('veeamterm-output',[['info','Starting job...'],['success','Job started successfully. Use Get-VBRBackupSession to monitor.']]);
+    addXP(12,'Ran Veeam PowerShell command');
+  } else {termWrite('veeamterm-output',[['error','Not recognized. Try: Get-VBRJob']]);} 
+}
+
+// ── DIGICERT ───────────────────────────────────────────────────────────────
+const Certs=[
+  {cn:'*.selectquote.com',type:'Wildcard OV',from:'2025-01-15',exp:'2026-01-15',days:247},
+  {cn:'api.selectquote.com',type:'OV SAN',from:'2025-06-01',exp:'2026-06-01',days:384},
+  {cn:'vpn.selectquote.com',type:'OV',from:'2025-05-14',exp:'2025-06-13',days:31},
+  {cn:'legacy.selectquote.com',type:'DV',from:'2024-05-01',exp:'2025-05-01',days:-12},
+  {cn:'mail.selectquote.com',type:'OV SAN',from:'2025-04-01',exp:'2025-06-15',days:33},
+];
+function renderCerts(){
+  const tbody=document.getElementById('dc-cert-tbody');if(!tbody)return;tbody.innerHTML='';
+  Certs.forEach(c=>{
+    const cls=c.days<0?'off':c.days<30?'suspended':'on';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="font-family:var(--font-mono)">${c.cn}</td><td>${c.type}</td><td style="color:var(--muted)">${c.from}</td><td style="color:var(--muted)">${c.exp}</td>
+    <td><span class="vm-state ${cls}">${c.days<0?'EXPIRED':c.days+' days'}</span></td>
+    <td><button class="vm-action snap" onclick="renewCert('${c.cn}')">Renew</button><button class="vm-action" onclick="viewCert('${c.cn}')">View</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+function renewCert(cn){notify('🔐 Certificate renewal initiated for '+cn,'info');addXP(20,'Renewed certificate: '+cn);}
+function viewCert(cn){notify('Viewing certificate details for '+cn,'info');}
+
+const dcStepOutputs={
+  1:[['cmd','openssl genrsa -out selectquote.key 2048'],['success','Generating RSA private key, 2048 bit long modulus'],['out','...............+++'],['out','e is 65537 (0x10001)'],['success','Private key written to: selectquote.key']],
+  2:[['cmd','openssl req -new -key selectquote.key -out selectquote.csr'],['success','CSR generated successfully'],['out','Subject: CN=*.selectquote.com, O=SelectQuote, C=US'],['info','Submit selectquote.csr to DigiCert CertCentral portal']],
+  4:[['cmd','openssl x509 -in selectquote.crt -text -noout | grep -E "Subject:|DNS:|Not After"'],['out','Subject: CN=*.selectquote.com, O=SelectQuote Insurance Services, C=US'],['out','DNS:*.selectquote.com, DNS:selectquote.com'],['out','Not After: Jan 15 00:00:00 2026 GMT']],
+  5:[['cmd','openssl verify -CAfile digicert-chain.pem selectquote.crt'],['success','selectquote.crt: OK'],['info','Certificate chain verified: Leaf → DigiCert OV CA → DigiCert Root CA']],
+};
+async function runDCStep(n){
+  const out=document.getElementById('dc-term-output');
+  out.innerHTML='';
+  const lines=dcStepOutputs[n]||[['warn','No CLI output for this step (manual portal action)']];
+  for(const l of lines){await termDelay(300);termWrite('dc-term-output',[l]);}
+  // Mark step done
+  const steps=document.querySelectorAll('#dc-steps .step-num');
+  if(steps[n-1]){steps[n-1].className='step-num done';}
+  if(steps[n]){steps[n].className='step-num active';}
+  addXP(15,'Completed DigiCert step '+n);notify('✅ Step '+n+' complete','success');
+}
+
+const dcCmds={
+  'help':['info','openssl genrsa | openssl req -new | openssl x509 -text | openssl verify | openssl s_client -connect'],
+  'openssl version':['success','OpenSSL 3.2.1 15 Jan 2024'],
+  'openssl s_client -connect selectquote.com:443':['out','CONNECTED(00000003)\ndepth=2 C=US, O=DigiCert Inc, CN=DigiCert Global Root CA\ndepth=1 C=US, O=DigiCert Inc, CN=DigiCert OV RSA2048 SHA256 2022 CA1\ndepth=0 CN=*.selectquote.com\nVerify return code: 0 (ok)\nProtocol: TLSv1.3\nCipher: TLS_AES_256_GCM_SHA384'],
+};
+function runDCCmd(){
+  const input=document.getElementById('dcterm-input');const cmd=input.value.trim();if(!cmd)return;input.value='';
+  termWrite('dcterm-output',[['cmd',cmd]]);
+  const r=dcCmds[cmd];
+  if(r){r[1].split('\n').forEach(l=>termWrite('dcterm-output',[[r[0],l]]));}
+  else{termWrite('dcterm-output',[['warn','Try: openssl s_client -connect selectquote.com:443']]);}
+  addXP(8,'Ran OpenSSL command');
+}
+
+// ── VPN DATA ───────────────────────────────────────────────────────────────
+const VPNUsers=[
+  {user:'jsmith',name:'Joshua Smith',group:'IT-Infrastructure',mfa:'TOTP',last:'2026-05-13 08:22'},
+  {user:'mwilliams',name:'Marcus Williams',group:'Engineering',mfa:'Duo',last:'2026-05-13 09:01'},
+  {user:'agarcia',name:'Ana Garcia',group:'DevOps',mfa:'TOTP',last:'2026-05-12 17:45'},
+  {user:'bchen',name:'Brian Chen',group:'IT-Infrastructure',mfa:'Duo',last:'2026-05-13 07:55'},
+  {user:'kpatel',name:'Kavya Patel',group:'Remote-Workers',mfa:'TOTP',last:'2026-05-11 14:30'},
+];
+const VPNSessions=[
+  {user:'jsmith',rip:'73.114.45.22',vip:'10.8.0.101',dur:'2h 14m',bin:'142 MB',bout:'38 MB'},
+  {user:'mwilliams',rip:'98.122.88.14',vip:'10.8.0.102',dur:'0h 42m',bin:'24 MB',bout:'8 MB'},
+  {user:'agarcia',rip:'174.60.22.105',vip:'10.8.0.103',dur:'5h 03m',bin:'580 MB',bout:'120 MB'},
+  {user:'remote-user-04',rip:'12.88.200.44',vip:'10.8.0.104',dur:'1h 10m',bin:'66 MB',bout:'22 MB'},
+];
+function renderVPNUsers(){
+  const tbody=document.getElementById('vpn-user-tbody');if(!tbody)return;tbody.innerHTML='';
+  VPNUsers.forEach(u=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="font-family:var(--font-mono)">${u.user}</td><td>${u.name}</td><td><span class="tag tag-blue">${u.group}</span></td>
+    <td><span class="tag tag-green">${u.mfa}</span></td><td style="color:var(--muted)">${u.last}</td>
+    <td><button class="vm-action" onclick="notify('Editing user ${u.user}','info')">Edit</button><button class="vm-action" style="color:var(--red)" onclick="disableVPNUser('${u.user}')">Disable</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+function renderVPNSessions(){
+  const tbody=document.getElementById('vpn-session-tbody');if(!tbody)return;tbody.innerHTML='';
+  VPNSessions.forEach(s=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="font-family:var(--font-mono)">${s.user}</td><td style="color:var(--muted)">${s.rip}</td><td style="color:var(--green)">${s.vip}</td>
+    <td style="color:var(--muted)">${s.dur}</td><td>${s.bin}</td><td>${s.bout}</td>
+    <td><button class="vm-action btn-red" onclick="disconnectVPN('${s.user}')">Disconnect</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+function addVPNUser(){const u='new-user-'+Math.floor(Math.random()*1000);VPNUsers.push({user:u,name:'New User',group:'Remote-Workers',mfa:'TOTP',last:'Never'});renderVPNUsers();addXP(15,'Added VPN user: '+u);notify('✅ VPN user '+u+' created','success');}
+function syncVPNAD(){notify('↻ Syncing users from Active Directory...','info');setTimeout(()=>notify('✅ AD sync complete — 47 users synced','success'),1500);}
+function disableVPNUser(u){notify('⛔ User '+u+' VPN access disabled','warn');addXP(10,'Disabled VPN user: '+u);}
+function disconnectVPN(u){notify('🔌 Session for '+u+' terminated','warn');}
+
+const vpnCmds={
+  'help':['info','sacli UserPropGet | sacli UserPropPut | sacli GetActiveWebSockets | status show clients'],
+  'sacli --user all UserPropGet':['out',VPNUsers.map(u=>`${u.user.padEnd(15)} group=${u.group} mfa=${u.mfa}`).join('\n')],
+  'status show clients':['out',VPNSessions.map(s=>`${s.user.padEnd(20)} ${s.rip.padEnd(18)} → ${s.vip.padEnd(12)} UP: ${s.dur}`).join('\n')],
+};
+function runVPNCmd(){
+  const input=document.getElementById('vpnterm-input');const cmd=input.value.trim();if(!cmd)return;input.value='';
+  termWrite('vpnterm-output',[['cmd',cmd]]);
+  const r=vpnCmds[cmd];
+  if(r){r[1].split('\n').forEach(l=>termWrite('vpnterm-output',[[r[0],l]]));}
+  else{termWrite('vpnterm-output',[['error','Unknown command. Type: help']]);}
+  addXP(8,'Ran VPN CLI command');
+}
+
+// ── AWS ────────────────────────────────────────────────────────────────────
+const EC2Instances=[
+  {id:'i-0a1b2c3d4e',name:'sq-web-prod-01',type:'t3.large',state:'running',ip:'54.210.44.22'},
+  {id:'i-1b2c3d4e5f',name:'sq-app-prod-01',type:'m5.xlarge',state:'running',ip:'52.90.101.5'},
+  {id:'i-2c3d4e5f6a',name:'sq-db-rds-proxy',type:'t3.medium',state:'running',ip:'—'},
+  {id:'i-3d4e5f6a7b',name:'sq-vpn-aws-gw',type:'t3.small',state:'running',ip:'3.221.10.88'},
+  {id:'i-4e5f6a7b8c',name:'sq-monitoring',type:'t3.medium',state:'running',ip:'54.89.33.12'},
+  {id:'i-5f6a7b8c9d',name:'sq-dev-scratch',type:'t2.micro',state:'stopped',ip:'—'},
+];
+function renderEC2(){
+  const tbody=document.getElementById('ec2-tbody');if(!tbody)return;tbody.innerHTML='';
+  EC2Instances.forEach((i,idx)=>{
+    const cls=i.state==='running'?'on':'off';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="font-family:var(--font-mono);font-size:11px;color:var(--muted)">${i.id}</td><td>${i.name}</td><td><span class="tag tag-blue">${i.type}</span></td>
+    <td><span class="vm-state ${cls}">${i.state}</span></td><td style="font-family:var(--font-mono);font-size:11px">${i.ip}</td>
+    <td><button class="vm-action pow" onclick="toggleEC2(${idx})">${i.state==='running'?'Stop':'Start'}</button><button class="vm-action snap" onclick="notify('SSH into '+i.name,'info')">SSH</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+function toggleEC2(i){
+  const inst=EC2Instances[i];
+  inst.state=inst.state==='running'?'stopped':'running';
+  renderEC2();addXP(10,'EC2 power operation: '+inst.name);notify((inst.state==='running'?'🟢 Started ':'🔴 Stopped ')+inst.name,inst.state==='running'?'success':'warn');
+}
+function launchEC2(){
+  const id='i-'+Math.random().toString(16).slice(2,11);
+  EC2Instances.push({id,name:'sq-new-instance',type:'t3.micro',state:'running',ip:'—'});
+  renderEC2();addXP(25,'Launched EC2 instance');notify('🚀 EC2 instance launched: '+id,'success');
+}
+
+const iamOutputs={
+  1:[['cmd','aws iam create-user --user-name veeam-backup-agent'],['out','{"User":{"UserName":"veeam-backup-agent","UserId":"AIDA...","Arn":"arn:aws:iam::123456789012:user/veeam-backup-agent","CreateDate":"2026-05-13T10:42:00Z"}}'],['success','User created successfully.']],
+  2:[['cmd','aws iam attach-user-policy ...'],['success','Policy attached: VeeamS3BackupPolicy'],['info','User veeam-backup-agent can now only access the backup S3 bucket (least privilege)']],
+  3:[['cmd','aws s3api put-object-lock-configuration ...'],['success','Object Lock enabled with COMPLIANCE mode (30-day retention)'],['info','Immutable backups: even root cannot delete before 30 days expire']],
+};
+async function runIAMStep(n){
+  const out=document.getElementById('iam-term-output');out.innerHTML='';
+  const lines=iamOutputs[n]||[['warn','No output']];
+  for(const l of lines){await termDelay(300);termWrite('iam-term-output',[l]);}
+  addXP(20,'Completed IAM step '+n);notify('✅ IAM step '+n+' complete','success');
+}
+
+const awsCmds={
+  'help':['info','ec2 describe-instances | s3 ls | iam list-users | cloudwatch list-metrics | sts get-caller-identity'],
+  'aws sts get-caller-identity':['success','{"UserId":"AIDA...","Account":"123456789012","Arn":"arn:aws:iam::123456789012:user/infra-intern"}'],
+  'aws ec2 describe-instances':['out',EC2Instances.map(i=>`${i.id}  ${i.name.padEnd(22)} ${i.type.padEnd(12)} ${i.state.padEnd(10)} ${i.ip}`).join('\n')],
+  'aws s3 ls':['out','2025-09-01  sq-veeam-backups (Immutable, 4.2TB)\n2024-11-15  sq-app-assets (Public Read, 124GB)\n2025-01-20  sq-logs-archive (Lifecycle: Glacier after 90d, 890GB)'],
+  'aws iam list-users':['out','veeam-backup-agent | infra-team-admin | monitoring-readonly | devops-pipeline'],
+  'aws cloudwatch list-metrics':['out','AWS/EC2 CPUUtilization\nAWS/EC2 NetworkIn\nAWS/S3 BucketSizeBytes\nCWAgent MemoryUtilization'],
+};
+function runAWSCmd(){
+  const input=document.getElementById('awsterm-input');const cmd=input.value.trim();if(!cmd)return;input.value='';
+  termWrite('awsterm-output',[['cmd',cmd]]);
+  const r=awsCmds[cmd]||(awsCmds['aws '+cmd]);
+  if(r){r[1].split('\n').forEach(l=>termWrite('awsterm-output',[[r[0],l]]));}
+  else{termWrite('awsterm-output',[['error','Unknown. Try: aws ec2 describe-instances or aws s3 ls']]);}
+  addXP(8,'Ran AWS CLI command');
+}
+
+// ── VMWARE CMD ─────────────────────────────────────────────────────────────
+const vmCmds={
+  'help':['info','Get-VM | Get-VMHost | Move-VM | New-Snapshot | Get-Snapshot | Remove-Snapshot | Get-Cluster | Get-Datastore | Connect-VIServer'],
+  'Get-VM':['out',VMS.map(v=>`${v.name.padEnd(18)} ${v.state.padEnd(5)} ${v.host.padEnd(12)} ${v.cpu}vCPU ${v.ram}GB`).join('\n')],
+  'Get-VMHost':['out','ESXi-01  10.0.0.10  Connected  34% CPU  61% MEM\nESXi-02  10.0.0.11  Connected  87% CPU  44% MEM'],
+  'Get-Cluster':['success','Cluster: SQ-Compute-Cluster | HA: Enabled | DRS: Fully Automated | Hosts: 2 | VMs: 8'],
+  'Get-Datastore':['out','Pure-FlashArray-DS01  52.4TB  46.1TB free  NFS  ESXi-01,ESXi-02\nPure-FlashArray-DS02  20.0TB  18.2TB free  NFS  ESXi-01'],
+};
+function runVMCmd(){
+  const input=document.getElementById('vmterm-input');const cmd=input.value.trim();if(!cmd)return;input.value='';
+  termWrite('vmterm-output',[['cmd',cmd]]);
+  const r=vmCmds[cmd];
+  if(r){r[1].split('\n').forEach(l=>termWrite('vmterm-output',[[r[0],l]]));}
+  else if(cmd.startsWith('Move-VM')){
+    termWrite('vmterm-output',[['info','Initiating vMotion...'],['success','vMotion complete! VM migrated successfully.']]);addXP(15,'vMotion via PowerCLI');
+  } else if(cmd.startsWith('New-Snapshot')){
+    termWrite('vmterm-output',[['success','Snapshot created successfully.']]);addXP(10,'Snapshot via PowerCLI');
+  } else {termWrite('vmterm-output',[['error','Command not found. Type: help']]);}
+  addXP(8,'Ran PowerCLI command');
+}
+
+// ── DEVOPS ─────────────────────────────────────────────────────────────────
+const PSScripts=[
+  {title:'New-ITUser.ps1 — Provision AD user from HR form',cmd:`# Auto-provision new hire from HR form\nParam([string]$FirstName, [string]$LastName, [string]$Department)\n$Username = "$($FirstName[0])$LastName".ToLower()\nNew-ADUser -Name "$FirstName $LastName" -SamAccountName $Username -Department $Department -Enabled $true\nAdd-ADGroupMember -Identity "VPN-Users" -Members $Username\nWrite-Host "Created: $Username" -ForegroundColor Green`},
+  {title:'Get-CertExpiry.ps1 — Alert on certificates expiring in 30 days',cmd:`# Check all IIS certificate bindings for expiry\nGet-ChildItem -Path IIS:SSLBindings | ForEach-Object {\n  $cert = Get-Item "Cert:LocalMachine\\My\\$($_.Thumbprint)"\n  $days = ($cert.NotAfter - (Get-Date)).Days\n  if($days -lt 30){ Write-Warning "$($cert.Subject) expires in $days days!" }\n}`},
+  {title:'Invoke-VMHealthCheck.ps1 — VMware VM health report',cmd:`# Export VM health to CSV for reporting\nConnect-VIServer -Server vcenter.selectquote.local\nGet-VM | Select Name,PowerState,NumCpu,MemoryGB,@{N='Host';E={$_.VMHost}} | Export-Csv C:\\Reports\\vm-health.csv\nWrite-Host "Report saved." -ForegroundColor Cyan`},
+  {title:'Set-WindowsPatching.ps1 — Approve and deploy WSUS patches',cmd:`# Approve and trigger WSUS patching\n$wsus = Get-WsusServer -Name wsus01.selectquote.local -PortNumber 8530\n$approvedUpdates = Get-WsusUpdate -Approval Unapproved | Where-Object {$_.Update.Title -like "2026*"}\n$approvedUpdates | Approve-WsusUpdate -Action Install -TargetGroupName "Servers"`},
+];
+
+const AnsiblePBs=[
+  {title:'patch-windows-servers.yml — Apply Windows updates across all servers',pb:`---\n- name: Apply Windows patches\n  hosts: windows_servers\n  tasks:\n    - name: Check for updates\n      win_updates:\n        category_names: ['SecurityUpdates','CriticalUpdates']\n        state: searched\n      register: update_result\n    - name: Install updates\n      win_updates:\n        category_names: ['SecurityUpdates','CriticalUpdates']\n        state: installed\n      when: update_result.found_update_count > 0`},
+  {title:'deploy-openvpn-cert.yml — Rotate VPN TLS certificate',pb:`---\n- name: Rotate OpenVPN certificate\n  hosts: vpn_servers\n  vars:\n    cert_path: /etc/openvpn/server.crt\n    key_path: /etc/openvpn/server.key\n  tasks:\n    - name: Copy new certificate\n      copy:\n        src: "{{ new_cert_file }}"\n        dest: "{{ cert_path }}"\n    - name: Restart OpenVPN\n      service:\n        name: openvpn@server\n        state: restarted`},
+];
+
+const Scenarios=[
+  {title:'📋 Scenario 1: Provision new IT Intern\'s workstation access',desc:'HR just onboarded a new intern. You need to: 1) Create AD account, 2) Add to IT-Infrastructure group, 3) Enable VPN access, 4) Add to relevant distribution lists.',xp:50,action:'runScenario1'},
+  {title:'⚠️ Scenario 2: Certificate about to expire — minimize downtime',desc:'vpn.selectquote.com cert expires in 12 days. Task: Generate new CSR → Submit to DigiCert → Install on OpenVPN server before expiry with zero user impact.',xp:60,action:'runScenario2'},
+  {title:'🔥 Scenario 3: ESXi-02 host failure — HA recovery',desc:'ESXi-02 just went offline (hardware failure). VMware HA automatically started restarting its VMs on ESXi-01. Your task: validate HA restarted all VMs and vMotion them when ESXi-02 recovers.',xp:75,action:'runScenario3'},
+  {title:'💾 Scenario 4: Veeam backup job failing — troubleshoot',desc:'The SQ-DB-01-Appaware job failed with "Unable to connect to guest". Common causes: VMware Tools outdated, VSS error, disk snapshot freeze timeout. Diagnose and fix.',xp:65,action:'runScenario4'},
+  {title:'🤖 Scenario 5: Write automation to identify stale VM snapshots',desc:'There are 47 VMs in the cluster. Some have snapshots from months ago consuming TB of storage. Write a PowerShell script to find all snapshots older than 7 days and email the owner.',xp:80,action:'runScenario5'},
+];
+
+function renderPSScripts(){
+  const c=document.getElementById('ps-scripts');if(!c)return;c.innerHTML='';
+  PSScripts.forEach((s,i)=>{
+    const d=document.createElement('div');d.className='step-cmd';
+    d.innerHTML=`<span style="font-size:12px;color:var(--muted)">${s.title}</span><button class="run-btn" onclick="runPSScript(${i})">▶ Run</button>`;
+    c.appendChild(d);
+  });
+}
+async function runPSScript(i){
+  const s=PSScripts[i];
+  termClear('psterm-output2');
+  termWrite('psterm-output2',[['info','Running: '+s.title]]);
+  await termDelay(300);
+  s.cmd.split('\n').forEach(l=>termWrite('psterm-output2',[l.startsWith('#')?['info',l]:['cmd',l]]));
+  await termDelay(600);
+  termWrite('psterm-output2',[['success','Script completed successfully.'],['info','(In a real environment, this would execute against your AD/VMware/IIS infrastructure)']]);
+  addXP(25,'Ran PowerShell script: '+s.title);notify('✅ Script executed: '+s.title.split('—')[0],'success');
+}
+
+function renderAnsiblePBs(){
+  const c=document.getElementById('ansible-pb-list');if(!c)return;c.innerHTML='';
+  AnsiblePBs.forEach((pb,i)=>{
+    const d=document.createElement('div');d.className='step-cmd';
+    d.innerHTML=`<span style="font-size:12px;color:var(--muted)">${pb.title}</span><button class="run-btn" onclick="runAnsiblePB(${i})">▶ Run</button>`;
+    c.appendChild(d);
+  });
+}
+async function runAnsiblePB(i){
+  const pb=AnsiblePBs[i];
+  termClear('ansible-output');
+  termWrite('ansible-output',[['cmd','ansible-playbook -i inventory '+pb.title.split('—')[0].trim().toLowerCase().replace(/\s/g,'-')+'.yml']]);
+  const hosts=['SQ-WEB-01','SQ-APP-01','SQ-AD-01','SQ-DB-01'];
+  await termDelay(400);
+  termWrite('ansible-output',[['info','PLAY ['+pb.title.split('—')[1].trim()+']']]);
+  for(const h of hosts){
+    await termDelay(350);
+    termWrite('ansible-output',[['success','ok: ['+h+']']]);
+  }
+  await termDelay(300);
+  termWrite('ansible-output',[['success','PLAY RECAP: '+hosts.length+' hosts: '+hosts.length+' ok, 0 failed']]);
+  addXP(30,'Ran Ansible playbook: '+pb.title);notify('✅ Ansible playbook complete — '+hosts.length+' hosts configured','success');
+}
+
+const PS2Cmds={
+  'help':['info','Get-ADUser | New-ADUser | Add-ADGroupMember | Get-Service | Get-EventLog | Get-Process | Get-CimInstance Win32_LogicalDisk'],
+  'Get-ADUser -Filter *':['out','jsmith          Active  IT-Infrastructure\nmwilliams       Active  Engineering\nagarcia         Active  DevOps\nbchen           Active  IT-Infrastructure'],
+  'Get-Service -ComputerName SQ-WEB-01':['out','Status   Name          DisplayName\n------   ----          -----------\nRunning  W3SVC         World Wide Web Publishing Service\nRunning  WinRM         Windows Remote Management\nRunning  wuauserv      Windows Update'],
+  'Get-CimInstance Win32_LogicalDisk':['out','DeviceID FreeSpace(GB) Size(GB)\nC:       47            80\nD:       182           200'],
+  'Get-EventLog -LogName System -Newest 5':['out','Index  Time       Source                 Message\n14522  05/13 09:12  Service Control Manager  The Veeam Transport was started\n14521  05/13 09:10  Microsoft-Windows-Winlogon  User logged on\n14520  05/13 08:55  EventLog  The event log service was started'],
+};
+function runPS2Cmd(){
+  const input=document.getElementById('psterm-input2');const cmd=input.value.trim();if(!cmd)return;input.value='';
+  termWrite('psterm-output2',[['cmd',cmd]]);
+  const r=PS2Cmds[cmd];
+  if(r){r[1].split('\n').forEach(l=>termWrite('psterm-output2',[[r[0],l]]));}
+  else{termWrite('psterm-output2',[['warn','Try: help']]);}
+  addXP(8,'Ran PowerShell command');
+}
+const AnsibleCmds={'help':['info','ansible -m ping all | ansible-playbook <file> | ansible-inventory --list'],'ansible -m ping all':['success','SQ-WEB-01 | SUCCESS => pong\nSQ-APP-01 | SUCCESS => pong\nSQ-AD-01  | SUCCESS => pong\nSQ-DB-01  | SUCCESS => pong']};
+function runAnsibleCmd(){
+  const input=document.getElementById('ansible-input');const cmd=input.value.trim();if(!cmd)return;input.value='';
+  termWrite('ansible-output',[['cmd',cmd]]);
+  const r=AnsibleCmds[cmd];
+  if(r){r[1].split('\n').forEach(l=>termWrite('ansible-output',[[r[0],l]]));}
+  else{termWrite('ansible-output',[['warn','Try: ansible -m ping all']]);}
+  addXP(8,'Ran Ansible command');
+}
+
+function renderScenarios(){
+  const c=document.getElementById('scenario-list');if(!c)return;c.innerHTML='';
+  Scenarios.forEach((s,i)=>{
+    const d=document.createElement('div');d.className='card';
+    d.innerHTML=`<div class="card-title">${s.title} <span style="float:right;font-family:var(--font-mono);font-size:11px;color:var(--accent)">+${s.xp} XP</span></div><div class="card-body" style="margin-top:4px">${s.desc}</div><button class="btn btn-primary" style="margin-top:10px;font-size:12px" onclick="runScenarioN(${i})">▶ Run Simulation</button>`;
+    c.appendChild(d);
+  });
+}
+async function runScenarioN(i){
+  const s=Scenarios[i];
+  notify('▶ Running: '+s.title,'info');
+  await termDelay(1200);
+  addXP(s.xp,'Completed scenario: '+s.title);
+  notify('✅ Scenario complete! +'+s.xp+' XP earned','success');
+}
+
+// ── PIPELINE VIZ ───────────────────────────────────────────────────────────
+const pipelineStages=['Source','Test','Build','Staging','Deploy'];
+function renderPipeline(){
+  const c=document.getElementById('pipeline-viz');if(!c)return;c.innerHTML='';
+  pipelineStages.forEach((s,i)=>{
+    const box=document.createElement('div');
+    box.id='pipe-stage-'+i;
+    box.style.cssText='min-width:100px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;text-align:center;font-size:12px;flex-shrink:0';
+    box.innerHTML=`<div style="font-size:20px;margin-bottom:4px">${['📝','🧪','📦','🔬','🚀'][i]}</div><div style="color:var(--text)">${s}</div><div id="pipe-status-${i}" style="font-size:10px;color:var(--muted);font-family:var(--font-mono);margin-top:4px">idle</div>`;
+    c.appendChild(box);
+    if(i<pipelineStages.length-1){
+      const arr=document.createElement('div');arr.style.cssText='display:flex;align-items:center;padding:0 4px;color:var(--muted);font-size:18px;flex-shrink:0';arr.textContent='→';c.appendChild(arr);
+    }
+  });
+}
+async function triggerPipeline(){
+  const log=document.getElementById('pipeline-log');log.innerHTML='';
+  const msgs=[
+    ['info','[CI/CD] Pipeline triggered by: git push origin main'],
+    ['out','[1/5] Source: Pulling latest code from GitHub...'],
+    ['success','[1/5] Source: ✓ Code checkout complete (commit: a3f8e2c)'],
+    ['out','[2/5] Test: Running unit tests (Jest, 247 tests)...'],
+    ['success','[2/5] Test: ✓ 247 passed, 0 failed'],
+    ['out','[3/5] Build: Building Docker image sq-insurance-portal:2.4.1...'],
+    ['success','[3/5] Build: ✓ Image built and pushed to ECR'],
+    ['out','[4/5] Staging: Deploying to staging.selectquote.com...'],
+    ['success','[4/5] Staging: ✓ Health check passed'],
+    ['out','[5/5] Deploy: Rolling deployment to production (0% downtime)...'],
+    ['success','[5/5] Deploy: ✓ All 6 production pods updated. Pipeline complete!'],
+  ];
+  const stageMap=[null,0,0,1,1,2,2,3,3,4,4];
+  for(let i=0;i<msgs.length;i++){
+    await termDelay(500);
+    const d=document.createElement('div');d.className='term-line '+msgs[i][0];d.textContent=msgs[i][1];log.appendChild(d);log.scrollTop=log.scrollHeight;
+    const si=stageMap[i];
+    if(si!=null){
+      const st=document.getElementById('pipe-status-'+si);
+      if(st){st.textContent=msgs[i][0]==='success'?'✓ done':msgs[i][0]==='out'?'running...':'';
+      st.style.color=msgs[i][0]==='success'?'var(--green)':'var(--yellow)';}
+      const box=document.getElementById('pipe-stage-'+si);
+      if(box) box.style.borderColor=msgs[i][0]==='success'?'var(--green)':'var(--yellow)';
+    }
+  }
+  addXP(45,'Ran full CI/CD pipeline');notify('✅ Pipeline complete — deployed to production!','success');
+}
+
+// ── QUIZZES PER LAB ────────────────────────────────────────────────────────
+const labQuizzes={
+  vmware:{q:'What VMware feature automatically restarts VMs on a surviving host when a host fails?',opts:['DRS','vMotion','HA (High Availability)','vSAN'],a:2,e:'VMware HA monitors all hosts. If one fails, HA restarts its VMs on remaining hosts.'},
+  purestorage:{q:'What does Pure Storage data reduction combine to achieve 5:1+ savings?',opts:['RAID + Striping','Deduplication + Compression','Tiering + Caching','Encryption + Compression'],a:1,e:'Deduplication removes duplicate blocks; compression shrinks remaining data. Together they often achieve 5:1 or better.'},
+  veeam:{q:'What Veeam feature boots a VM directly from the backup file in under 60 seconds?',opts:['SureBackup','Full Restore','Instant Recovery','Veeam Explorer'],a:2,e:'Instant Recovery uses Veeam vPower NFS to mount the backup and boot the VM from it directly — no data copy needed.'},
+  digicert:{q:'What happens if a TLS certificate expires on a production website?',opts:['The site auto-renews','Browsers block or warn users — effectively an outage','The site falls back to HTTP','Nothing visible happens'],a:1,e:'Expired certs cause ERR_CERT_DATE_INVALID errors. Browsers show hard blocks. Users cannot access the site. Proactive renewal is critical.'},
+  openvpn:{q:'What is the key difference between split tunneling and full tunneling in a VPN?',opts:['Split uses UDP, full uses TCP','Split only routes corporate traffic through VPN; full routes everything','Split is for mobile, full is for desktops','Split is faster at encryption'],a:1,e:'Split tunneling sends only corporate-destined traffic through VPN. Internet browsing goes direct. Full tunneling routes all traffic through VPN (more secure, more load).'},
+  aws:{q:'Under the AWS Shared Responsibility Model, who is responsible for patching the OS on an EC2 instance?',opts:['AWS','The customer (SelectQuote)','Neither — it is automatic','The OS vendor'],a:1,e:'AWS secures the cloud infrastructure. The customer is responsible for the OS, applications, data, and network configuration INSIDE the cloud.'},
+  devops:{q:"SelectQuote's IT Infrastructure intern role specifically asks you to do what with repetitive tasks?",opts:['Document them in a runbook','Escalate them to senior engineers','Identify them and build automated solutions','Reduce the frequency manually'],a:2,e:'The job description explicitly states: "identify repetitive tasks and solutions." Automation is the core value add of a DevOps intern.'},
+};
+function renderQuiz(labId){
+  const areaId=labId+'-quiz-area';const area=document.getElementById(areaId);if(!area)return;
+  const q=labQuizzes[labId];if(!q)return;
+  area.innerHTML=`<div class="quiz-q">${q.q}</div><div class="quiz-opts" id="qopts-${labId}"></div><div id="qfb-${labId}" style="display:none"></div>`;
+  const opts=document.getElementById('qopts-'+labId);
+  q.opts.forEach((o,i)=>{
+    const b=document.createElement('button');b.className='quiz-opt';b.textContent=o;
+    b.onclick=()=>{
+      opts.querySelectorAll('.quiz-opt').forEach(btn=>btn.disabled=true);
+      if(i===q.a){b.classList.add('correct');addXP(20,'Answered quiz correctly: '+labId);}
+      else{b.classList.add('wrong');opts.querySelectorAll('.quiz-opt')[q.a].classList.add('correct');}
+      const fb=document.getElementById('qfb-'+labId);fb.style.display='block';
+      fb.className='quiz-feedback '+(i===q.a?'ok':'bad');
+      fb.textContent=(i===q.a?'✓ Correct! ':'✗ Incorrect. ')+q.e;
+    };
+    opts.appendChild(b);
+  });
+}
+
+// ── VM TASKS PANEL ─────────────────────────────────────────────────────────
+const vmTasks=['Power off a VM','Take a snapshot','Deploy a VM from the wizard','Run a vMotion','Explore the cluster topology'];
+function renderVMTasks(){
+  const c=document.getElementById('vm-task-list');if(!c)return;c.innerHTML='';
+  vmTasks.forEach((t,i)=>{
+    const done=completedTasks['vm-'+i];
+    const d=document.createElement('div');d.style.cssText='display:flex;align-items:center;gap:6px;margin-bottom:4px;font-size:12px;color:'+(done?'var(--green)':'var(--muted)');
+    d.innerHTML=(done?'✓ ':'○ ')+t;c.appendChild(d);
+  });
+  const done=Object.keys(completedTasks).filter(k=>k.startsWith('vm-')).length;
+  document.getElementById('task-badge').textContent=done+'/'+vmTasks.length;
+}
+
+function openDocs(){notify('Docs would open at docs.selectquote-lab.local','info');}
+function showXpHistory(){notify('Total XP: '+xp+' | Level: '+level+' | Keep completing tasks!','info');}
+
+// ── INIT ALL ───────────────────────────────────────────────────────────────
+function initAll(){
+  renderVMs();
+  updateVMMetrics();
+  renderPSVols();
+  renderPSSnaps();
+  renderVeeamJobs();
+  renderCerts();
+  renderVPNUsers();
+  renderVPNSessions();
+  renderEC2();
+  renderPSScripts();
+  renderAnsiblePBs();
+  renderScenarios();
+  renderPipeline();
+  renderVMTasks();
+  // Render all quizzes
+  ['vmware','purestorage','veeam','digicert','openvpn','aws','devops'].forEach(renderQuiz);
+}
+initAll();
+
+// Simulate dynamic CPU update
+setInterval(()=>{
+  const v=Math.floor(Math.random()*20+25);
+  const el1=document.getElementById('cpu1-val');const el2=document.getElementById('cpu1-bar');
+  if(el1) el1.textContent=v+'%';if(el2) el2.style.width=v+'%';
+},4000);
+</script>
+</body>
+</html>
